@@ -442,7 +442,8 @@ function FeedbackWidget() {
       await apiRequest('/v1/feedback', {
         method: 'POST',
         body: { message: clean },
-        anonymous: true
+        anonymous: true,
+        baseUrl: 'https://api.adsplusprof.me'
       });
       setMessage('');
       setStatus('Sent. Thank you for your feedback.');

@@ -294,7 +294,7 @@ function App() {
     </div></div>;
   }
 
-  if (!authUser) return <div className="owner-lock-screen"><div className="owner-lock-card"><img src="/logo-black.png" alt="Ads+"/><h1>Welcome to Ads+</h1><p>Sign in with Google to access your Ads+ account.</p><button className="google-signin-button" onClick={connectAccount}>Continue with Google</button><small></small></div></div>;
+  if (!authUser) return <><div className="owner-lock-screen"><div className="owner-lock-card"><img src="/logo-black.png" alt="Ads+"/><h1>Welcome to Ads+</h1><p>Sign in with Google to access your Ads+ account.</p><button className="google-signin-button" onClick={connectAccount}>Continue with Google</button><small></small></div></div><FeedbackWidget /></>;
 
   const profile = dashboard?.user || dashboard?.profile || {};
   const navItems = NAV;

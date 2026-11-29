@@ -36,16 +36,17 @@ export function clearAccessToken() {
   try { window.dispatchEvent(new Event('adsplus:logged-out')); } catch { /* event support may be unavailable */ }
 }
 
-export async function apiRequest(path, { method = 'GET', body, signal, accessToken, headers: extraHeaders = {}, anonymous = false } = {}) {
+export async function apiRequest(path, { method = 'GET', body, signal, accessToken, headers: extraHeaders = {}, anonymous = false, baseUrl } = {}) {
   const { apiBaseUrl } = await readApiConfig();
-  if (!apiBaseUrl) throw new Error('Ads+ account services are temporarily unavailable. Please try again later.');
+  const requestBase = String(baseUrl || apiBaseUrl).trim().replace(/\/+$/, '');
+  if (!requestBase) throw new Error('Ads+ account services are temporarily unavailable. Please try again later.');
   const headers = { Accept: 'application/json', ...extraHeaders };
   const token = anonymous ? '' : (accessToken || getAccessToken());
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   let response;
   try {
-    response = await fetch(`${apiBaseUrl}${path}`, {
+    response = await fetch(`${requestBase}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),

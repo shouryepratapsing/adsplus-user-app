@@ -170,18 +170,18 @@ let appGradle = readFileSync(appGradlePath, "utf8");
 // Bind Android's debug variant explicitly to the same cached keystore whose
 // SHA-1 was registered in Firebase. Do not rely on AGP's implicit debug key.
 if (!appGradle.includes("adsplusStableDebugSigning")) {
-  const androidBlock = /android\\s*\\{/;
-  const buildTypesBlock = /buildTypes\\s*\\{/;
+  const androidBlock = /android\s*\{/;
+  const buildTypesBlock = /buildTypes\s*\{/;
   if (!androidBlock.test(appGradle) || !buildTypesBlock.test(appGradle)) {
     throw new Error("Could not locate Android and buildTypes blocks for stable debug signing.");
   }
   appGradle = appGradle.replace(
     androidBlock,
-    'android {\\n    // adsplusStableDebugSigning\\n    signingConfigs {\\n        debug {\\n            storeFile file(System.getenv("HOME") + "/.android/debug.keystore")\\n            storePassword "android"\\n            keyAlias "androiddebugkey"\\n            keyPassword "android"\\n        }\\n    }'
+    'android {\n    // adsplusStableDebugSigning\n    signingConfigs {\n        debug {\n            storeFile file(System.getenv("HOME") + "/.android/debug.keystore")\n            storePassword "android"\n            keyAlias "androiddebugkey"\n            keyPassword "android"\n        }\n    }'
   );
   appGradle = appGradle.replace(
     buildTypesBlock,
-    'buildTypes {\\n        debug {\\n            signingConfig signingConfigs.debug\\n        }'
+    'buildTypes {\n        debug {\n            signingConfig signingConfigs.debug\n        }'
   );
   writeFileSync(appGradlePath, appGradle, "utf8");
 }

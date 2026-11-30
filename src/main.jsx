@@ -11,8 +11,9 @@ import {
 import './styles.css';
 import './update.css';
 import './dark-mode.css';
+import './mobile-polish.css';
 import { apiRequest, clearAccessToken, formatDateTime, formatINRFromPaise, getAccessToken, setAccessToken, readApiConfig } from './adsplus-api.js';
-import { getAdditionalUserInfo, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
+import { getAdditionalUserInfo, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth, googleProvider } from './firebase.js';
 import AdminPanel from './AdminPanel.jsx';
 
@@ -34,6 +35,8 @@ function App() {
   const [backendState, setBackendState] = useState({ status: 'checking', message: 'Checking Ads+ account services.' });
   const [authUser, setAuthUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [loginError, setLoginError] = useState('');
 
   const notify = (message) => {
     setToast(message);
@@ -56,11 +59,15 @@ function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setAuthUser(user);
-      if (user) user.getIdToken(true).then((token) => { setAccessToken(token); refreshData(); }).catch((error) => console.error('Firebase token refresh failed:', error));
+      if (user) {
+        setLoginError('');
+        user.getIdToken(true).then((token) => { setAccessToken(token); refreshData(); }).catch((error) => { console.error('Firebase token refresh failed:', error); setLoginError('Your Google session could not be refreshed. Please sign in again.'); });
+      }
       else clearAccessToken();
       setAuthLoading(false);
     }, (error) => {
       console.error('Firebase auth state error:', error);
+      setLoginError(authErrorMessage(error));
       setAuthLoading(false);
     });
     return unsubscribe;
@@ -130,23 +137,31 @@ function App() {
   }, [refreshKey, authUser]);
 
   const connectAccount = async () => {
+    setAuthBusy(true);
+    setLoginError('');
     try {
       const credential = await signInWithPopup(auth, googleProvider);
       const additionalInfo = getAdditionalUserInfo(credential);
-      console.info('Ads+ Google sign-in completed.', {
-        isNewUser: additionalInfo?.isNewUser === true
-      });
+      console.info('Ads+ Google sign-in completed.', { isNewUser: additionalInfo?.isNewUser === true });
       const token = await credential.user.getIdToken(true);
       setAccessToken(token);
       refreshData();
-      notify('Google sign-in successful. Loading server-verified earnings.');
     } catch (error) {
       console.error('Google sign-in failed:', error);
-      notify(error?.code === 'auth/unauthorized-domain'
-        ? 'This website domain is not authorized in Firebase Authentication.'
-        : error?.code === 'auth/popup-blocked'
-          ? 'The sign-in popup was blocked. Allow popups and try again.'
-          : error?.message || 'Google sign-in failed. Please try again.');
+      if (error?.code === 'auth/popup-blocked') {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectError) {
+          console.error('Google redirect sign-in failed:', redirectError);
+          error = redirectError;
+        }
+      }
+      const message = authErrorMessage(error);
+      setLoginError(message);
+      if (authUser) notify(message);
+    } finally {
+      setAuthBusy(false);
     }
   };
 
@@ -155,8 +170,9 @@ function App() {
       await firebaseSignOut(auth);
       clearAccessToken();
       setDashboard(null);
+      setPage('home');
+      if (window.location.pathname !== '/') window.history.replaceState({}, '', '/');
       setBackendState({ status: 'signed_out', message: 'Google account signed out. Backend account data is not connected.' });
-      notify('Google account signed out.');
     } catch (error) {
       notify(error?.message || 'Could not sign out.');
     }
@@ -192,10 +208,12 @@ function App() {
   const profile = dashboard?.user || dashboard?.profile || {};
   const navItems = authUser ? [...NAV, { id: 'admin', label: 'Admin panel', icon: ShieldCheck }] : NAV;
   const statusLabel = ({ checking: 'CHECKING', not_configured: 'BACKEND NEEDED', signed_out: 'SIGN IN REQUIRED', connected: 'LIVE ACCOUNT', error: 'CONNECTION ERROR' })[backendState.status] || 'ACCOUNT STATUS';
+  if (authLoading) return <AuthLoadingScreen />;
+  if (!authUser) return <AuthGate onGoogleSignIn={connectAccount} loading={authBusy} error={loginError} />;
   return <div className={`app-shell ${darkMode ? 'theme-dark' : 'theme-light'}`}>
     <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
       <button className="brand" onClick={() => navigate('home')} aria-label="Ads+ home">
-        <span className="brand-mark adsplus-brand-mark"><img className="adsplus-logo-image adsplus-logo-light" src="/logo-black.png" alt="Ads+ logo" onError={(event) => { event.currentTarget.style.display = 'none'; event.currentTarget.parentElement?.classList.add('logo-missing'); }} /><img className="adsplus-logo-image adsplus-logo-dark" src="/logo-white.png" alt="" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = 'none'; event.currentTarget.parentElement?.classList.add('logo-missing'); }} /><span className="brand-logo-fallback">A<span>+</span></span></span>
+        <span className="brand-mark adsplus-brand-mark"><img className="adsplus-logo-svg" src="/adsplus-logo.svg" alt="Ads+ logo" /></span>
         <span className="brand-copy"><strong>Ads<span>+</span></strong><small>REWARDS, REIMAGINED</small></span>
       </button>
       <div className="sidebar-caption">YOUR WORKSPACE</div>
@@ -209,7 +227,7 @@ function App() {
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <div className="main-column">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-quiet" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{pageLabel(page)}</strong></div></div><div className="topbar-actions"><button type="button" className={`theme-toggle ${darkMode ? 'is-dark' : 'is-light'}`} role="switch" aria-checked={darkMode} aria-label={darkMode ? 'Turn dark mode off' : 'Turn dark mode on'} title={darkMode ? 'Dark mode: on' : 'Dark mode: off'} onClick={() => setDarkMode((value) => !value)}><span className="theme-toggle-icon">{darkMode ? <Sun size={17} /> : <Moon size={17} />}</span><span className="theme-toggle-label">Dark mode</span><span className="theme-switch-track"><span className="theme-switch-thumb" /></span></button><button className="notification-btn icon-quiet" aria-label="Refresh live account data" onClick={refreshData}><Activity size={18} /></button><button className="top-avatar" onClick={() => navigate('profile')} aria-label="Your profile">{String(profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</button></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-quiet" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button><img className="mobile-brand-logo" src="/adsplus-logo.svg" alt="Ads+" /><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{pageLabel(page)}</strong></div></div><div className="topbar-actions"><button type="button" className={`theme-toggle ${darkMode ? 'is-dark' : 'is-light'}`} role="switch" aria-checked={darkMode} aria-label={darkMode ? 'Turn dark mode off' : 'Turn dark mode on'} title={darkMode ? 'Dark mode: on' : 'Dark mode: off'} onClick={() => setDarkMode((value) => !value)}><span className="theme-toggle-icon">{darkMode ? <Sun size={17} /> : <Moon size={17} />}</span><span className="theme-toggle-label">Dark mode</span><span className="theme-switch-track"><span className="theme-switch-thumb" /></span></button><button className="notification-btn icon-quiet" aria-label="Refresh live account data" onClick={refreshData}><Activity size={18} /></button><button className="top-avatar" onClick={() => navigate('profile')} aria-label="Your profile">{String(profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</button></div></header>
       <main className="page-content">
         {page === 'home' && <HomePage navigate={navigate} dashboard={dashboard} backendState={backendState} />}
         {page === 'earnings' && <EarningsPage navigate={navigate} dashboard={dashboard} backendState={backendState} />}
@@ -223,6 +241,55 @@ function App() {
     <nav className="mobile-tabbar" aria-label="Mobile navigation">{NAV.map((item) => { const Icon = item.icon; return <button key={item.id} className={page === item.id ? 'current' : ''} onClick={() => navigate(item.id)}><Icon size={19} /><span>{item.label}</span></button>; })}</nav>
     {toast && <div className="toast" role="status"><CheckCircle2 size={17} />{toast}</div>}
   </div>;
+}
+
+function authErrorMessage(error) {
+  const code = error?.code || '';
+  if (code === 'auth/unauthorized-domain') return 'This app domain is not authorized in Firebase. Add adsplus-user-app.onrender.com to Firebase Authentication → Settings → Authorized domains.';
+  if (code === 'auth/popup-blocked') return 'Google sign-in popup was blocked. Allow popups, then try again.';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Google sign-in was cancelled. Tap Continue with Google to try again.';
+  if (code === 'auth/network-request-failed') return 'Network error. Check your internet connection and try again.';
+  if (code === 'auth/operation-not-allowed') return 'Google sign-in is not enabled in the Ads+ Firebase project.';
+  if (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported') return 'This Android build needs native Firebase Google Sign-In setup. Add the Android app SHA-1 in Firebase and include its google-services.json, then rebuild.';
+  return 'Google sign-in could not be completed. Please try again.';
+}
+
+function AuthLoadingScreen() {
+  return <div className="ads-auth-page"><div className="ads-auth-loading"><span className="ads-auth-spinner" /><strong>Checking your Ads+ account…</strong></div></div>;
+}
+
+function AuthGate({ onGoogleSignIn, loading, error }) {
+  return <div className="ads-auth-page">
+    <div className="ads-auth-shell">
+      <div className="ads-auth-brand">
+        <div className="ads-auth-logo-wrap"><img src="/adsplus-logo-white.svg" alt="Ads+" /></div>
+        <span className="ads-auth-brand-caption">REWARDS, REIMAGINED</span>
+      </div>
+      <section className="ads-auth-card">
+        <div className="ads-auth-eyebrow">YOUR ACCOUNT STARTS HERE</div>
+        <h1>Welcome to Ads+.</h1>
+        <p className="ads-auth-subtitle">Sign in to view your verified earnings, wallet and reward history.</p>
+        <button className="ads-auth-google" onClick={onGoogleSignIn} disabled={loading}>
+          {loading ? <span className="ads-auth-button-spinner" /> : <GoogleMark />}
+          <span>{loading ? 'Connecting to Google…' : 'Continue with Google'}</span>
+          {!loading && <ArrowRight size={17} />}
+        </button>
+        {error && <div className="ads-auth-message error" role="alert">{error}</div>}
+        <div className="ads-auth-assurance"><ShieldCheck size={16} /><span>Secure sign-in powered by Google and Firebase.</span></div>
+        <div className="ads-auth-privacy">Ads+ does not read or change your AI prompts or AI responses.</div>
+      </section>
+      <footer className="ads-auth-footer">© 2026 Ads+ <span>·</span> Your verified rewards, in one place.</footer>
+    </div>
+  </div>;
+}
+
+function GoogleMark() {
+  return <svg className="ads-auth-google-mark" viewBox="0 0 48 48" aria-hidden="true">
+    <path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z" />
+    <path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9V33C9.3 39.7 16.1 44 24 44z" />
+    <path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z" />
+    <path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4 16.1 4 9.3 8.3 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z" />
+  </svg>;
 }
 
 function pageLabel(page) { return ({ home: 'Overview', earnings: 'Earnings', wallet: 'Wallet', profile: 'Profile', help: 'Help centre', admin: 'Admin panel' })[page] || 'Overview'; }

@@ -6,8 +6,8 @@ React + Vite account dashboard with Overview, Earnings, Wallet, Profile, Help an
 - No fake wallet balances or reward records are generated.
 - Wallet balance is converted from server milli-paise to display paise with integer arithmetic.
 - Payout history is loaded from the server and submissions include an idempotency key.
-- Creator referrals/coupons are intentionally outside the current release scope and are removed from navigation.
-- `public/adsplus-config.json` stays blank until the production API origin is verified and deployed. Do not point the production user app at staging.
+- Referral and coupon functionality is outside this release and is not exposed in the user interface.
+- `public/adsplus-config.json` points the production app to `https://api.adsplusprof.me`; feature flags remain fail-closed until real advertiser verification.
 
 ## Development
 ```sh

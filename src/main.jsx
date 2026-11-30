@@ -272,7 +272,7 @@ function App() {
   return <div className={`app-shell ${darkMode ? 'theme-dark' : 'theme-light'}`}>
     <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
       <button className="brand" onClick={() => navigate('home')} aria-label="Ads+ home">
-        <span className="brand-mark adsplus-brand-mark"><img className="adsplus-logo-light" src="/adsplus-logo-black.png" alt="Ads+ logo" /><img className="adsplus-logo-dark" src="/adsplus-logo-white.png" alt="" aria-hidden="true" /></span>
+        <span className="brand-mark adsplus-brand-mark"><img className="adsplus-logo-light" src="/adsplus-logo.svg" alt="Ads+ logo" /><img className="adsplus-logo-dark" src="/adsplus-logo-white.svg" alt="" aria-hidden="true" /></span>
         <span className="brand-copy"><strong>Ads<span>+</span></strong><small>REWARDS, REIMAGINED</small></span>
       </button>
       <div className="sidebar-caption">YOUR WORKSPACE</div>
@@ -286,7 +286,7 @@ function App() {
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <div className="main-column">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-quiet" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button><span className="mobile-brand-logo-wrap"><img className="mobile-brand-logo mobile-brand-logo-light" src="/adsplus-logo-black.png" alt="Ads+" /><img className="mobile-brand-logo mobile-brand-logo-dark" src="/adsplus-logo-white.png" alt="" aria-hidden="true" /></span><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{pageLabel(page)}</strong></div></div><div className="topbar-actions"><button type="button" className={`theme-toggle ${darkMode ? 'is-dark' : 'is-light'}`} role="switch" aria-checked={darkMode} aria-label={darkMode ? 'Turn dark mode off' : 'Turn dark mode on'} title={darkMode ? 'Dark mode: on' : 'Dark mode: off'} onClick={() => setDarkMode((value) => !value)}><span className="theme-toggle-icon">{darkMode ? <Sun size={17} /> : <Moon size={17} />}</span><span className="theme-toggle-label">Dark mode</span><span className="theme-switch-track"><span className="theme-switch-thumb" /></span></button><button className="notification-btn icon-quiet" aria-label="Refresh live account data" onClick={refreshData}><Activity size={18} /></button><button className="top-avatar" onClick={() => navigate('profile')} aria-label="Your profile">{String(profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</button></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-quiet" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button><span className="mobile-brand-logo-wrap"><img className="mobile-brand-logo mobile-brand-logo-light" src="/adsplus-logo.svg" alt="Ads+" /><img className="mobile-brand-logo mobile-brand-logo-dark" src="/adsplus-logo-white.svg" alt="" aria-hidden="true" /></span><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{pageLabel(page)}</strong></div></div><div className="topbar-actions"><button type="button" className={`theme-toggle ${darkMode ? 'is-dark' : 'is-light'}`} role="switch" aria-checked={darkMode} aria-label={darkMode ? 'Turn dark mode off' : 'Turn dark mode on'} title={darkMode ? 'Dark mode: on' : 'Dark mode: off'} onClick={() => setDarkMode((value) => !value)}><span className="theme-toggle-icon">{darkMode ? <Sun size={17} /> : <Moon size={17} />}</span><span className="theme-toggle-label">Dark mode</span><span className="theme-switch-track"><span className="theme-switch-thumb" /></span></button><button className="notification-btn icon-quiet" aria-label="Refresh live account data" onClick={refreshData}><Activity size={18} /></button><button className="top-avatar" onClick={() => navigate('profile')} aria-label="Your profile">{String(profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</button></div></header>
       <main className="page-content">
         {page === 'home' && <HomePage navigate={navigate} dashboard={dashboard} backendState={backendState} />}
         {page === 'earnings' && <EarningsPage navigate={navigate} dashboard={dashboard} backendState={backendState} />}
@@ -303,20 +303,33 @@ function App() {
 }
 
 function authErrorMessage(error) {
-  const code = String(error?.code || '');
-  const detail = String(error?.message || '');
-  if (/DEVELOPER_ERROR|ApiException: 10|12500|missing.*google-services|FirebaseApp.*not initialized/i.test(code + ' ' + detail)) {
-    return 'Google account select ho raha hai, lekin Firebase Android setup incomplete hai. Firebase mein package me.adsplus.userapp register karke SHA-1 add karo, Google provider enable karo aur matching google-services.json app build mein include karo.';
-  }
-  if (/12501|sign.?in cancelled|canceled by user/i.test(code + ' ' + detail)) return 'Google sign-in cancel ho gaya. Dobara Continue with Google dabao.';
+  const code = String(error?.code || error?.errorCode || error?.cause?.code || '');
+  const rawDetail = [
+    error?.message,
+    error?.errorMessage,
+    error?.cause?.message,
+    error?.details?.message
+  ].filter(Boolean).map(String).join(' | ');
+  const detail = rawDetail
+    .replace(/(id_token|access_token|authorization|credential)\s*[:=]\s*[^,;\s]+/gi, '$1=[redacted]')
+    .slice(0, 260);
+  const diagnostic = code + ' ' + rawDetail;
 
+  if (/DEVELOPER_ERROR|ApiException:\s*10|statusCode\s*:?\s*10|errorCode\s*:?\s*10|(?:^|\D)10(?:\D|$)|12500|missing.*google-services|FirebaseApp.*not initialized/i.test(diagnostic)) {
+    return 'Google account select ho raha hai, lekin Firebase Android OAuth setup match nahi ho raha. Package me.adsplus.userapp, is APK ka SHA-1 aur matching google-services.json verify karo; Google provider bhi ON hona chahiye.';
+  }
+  if (/12501|sign.?in cancelled|canceled by user/i.test(diagnostic)) return 'Google sign-in cancel ho gaya. Dobara Continue with Google dabao.';
+  if (/12502|network_error|network error/i.test(diagnostic) || code === 'auth/network-request-failed') return 'Network error. Internet check karke dobara try karo.';
   if (code === 'auth/unauthorized-domain') return 'This app domain is not authorized in Firebase. Add adsplus-user-app.onrender.com to Firebase Authentication → Settings → Authorized domains.';
   if (code === 'auth/popup-blocked') return 'Google sign-in popup was blocked. Allow popups, then try again.';
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Google sign-in was cancelled. Tap Continue with Google to try again.';
-  if (code === 'auth/network-request-failed') return 'Network error. Check your internet connection and try again.';
   if (code === 'auth/operation-not-allowed') return 'Google sign-in is not enabled in the Ads+ Firebase project.';
-  if (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported') return 'This Android build needs native Firebase Google Sign-In setup. Add the Android app SHA-1 in Firebase and include its google-services.json, then rebuild.';
-  return 'Google sign-in could not be completed. Please try again.';
+  if (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported') return 'Firebase browser storage is unavailable in this app. Update Ads+ and retry native Google Sign-In.';
+  if (code === 'auth/invalid-credential') return 'Firebase rejected the Google credential. Verify the Android SHA-1 and Firebase google-services.json.';
+  if (code || detail) {
+    return 'Google sign-in failed' + (code ? ' (' + code + ')' : '') + (detail ? ': ' + detail : '.');
+  }
+  return 'Google sign-in failed without an error detail. Check Android Firebase setup and try again.';
 }
 
 function AuthLoadingScreen() {
@@ -327,7 +340,7 @@ function AuthGate({ onGoogleSignIn, loading, error }) {
   return <div className="ads-auth-page">
     <div className="ads-auth-shell">
       <div className="ads-auth-brand">
-        <div className="ads-auth-logo-wrap"><img src="/adsplus-logo-white.png" alt="Ads+" /></div>
+        <div className="ads-auth-logo-wrap"><img src="/adsplus-logo-white.svg" alt="Ads+" /></div>
         <span className="ads-auth-brand-caption">REWARDS, REIMAGINED</span>
       </div>
       <section className="ads-auth-card">

@@ -330,10 +330,21 @@
     white-space: nowrap;
   }
   .theme-toggle {
-    flex: 0 0 auto;
+    display: grid;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    flex: 0 0 34px;
+    gap: 0;
+    padding: 0;
+  }
+  .theme-toggle-label,
+  .theme-switch-track {
+    display: none;
   }
   .notification-btn {
-    flex: 0 0 32px;
+    display: none;
   }
   .top-avatar {
     flex: 0 0 30px;

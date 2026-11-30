@@ -183,7 +183,10 @@ function App() {
         // Native Credential Manager returns a Google ID token. Exchange it for
         // a Firebase JS credential so onAuthStateChanged and the Ads+ API share
         // the exact same authenticated account session.
-        const nativeResult = await FirebaseAuthentication.signInWithGoogle({ useCredentialManager: true });
+        // Credential Manager can return "No credentials available" on some
+        // Android devices even when Google accounts are present. Use the
+        // classic Google account chooser so users can explicitly pick one.
+        const nativeResult = await FirebaseAuthentication.signInWithGoogle({ useCredentialManager: false });
         const googleIdToken = nativeResult?.credential?.idToken;
         if (!googleIdToken) {
           throw new Error('Google returned no ID token. Check the Firebase Android app configuration and SHA-1 certificate.');
@@ -315,8 +318,11 @@ function authErrorMessage(error) {
     .slice(0, 260);
   const diagnostic = code + ' ' + rawDetail;
 
+  if (/No credentials available|NoCredentialException/i.test(diagnostic)) {
+    return 'Android could not find an eligible saved Google credential. Update Ads+ to open the normal Google account chooser, then choose an account.';
+  }
   if (/DEVELOPER_ERROR|ApiException:\s*10|statusCode\s*:?\s*10|errorCode\s*:?\s*10|(?:^|\D)10(?:\D|$)|12500|missing.*google-services|FirebaseApp.*not initialized/i.test(diagnostic)) {
-    return 'Google account select ho raha hai, lekin Firebase Android OAuth setup match nahi ho raha. Package me.adsplus.userapp, is APK ka SHA-1 aur matching google-services.json verify karo; Google provider bhi ON hona chahiye.';
+    return 'Google account chooser returned an OAuth configuration error. Confirm Google provider is enabled in Firebase Authentication, then check package me.adsplus.userapp and the SHA-1 for this exact APK.';
   }
   if (/12501|sign.?in cancelled|canceled by user/i.test(diagnostic)) return 'Google sign-in cancel ho gaya. Dobara Continue with Google dabao.';
   if (/12502|network_error|network error/i.test(diagnostic) || code === 'auth/network-request-failed') return 'Network error. Internet check karke dobara try karo.';

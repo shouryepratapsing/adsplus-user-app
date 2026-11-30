@@ -1,21 +1,21 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-const sourcePath = "public/adsplus-logo-white.png";
+// Build Android's native vector directly from the exact repository artwork.
+// This avoids re-encoding a PNG as text, and keeps the full a+, plus and wordmark.
+const sourcePath = "public/adsplus-logo-white.svg";
 if (!existsSync(sourcePath)) {
-  throw new Error("The supplied white Ads+ logo is missing: " + sourcePath);
+  throw new Error("The supplied white Ads+ logo SVG is missing: " + sourcePath);
 }
-
-const source = readFileSync(sourcePath);
-const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-if (source.length < 24 || !source.subarray(0, 8).equals(pngSignature)) {
-  throw new Error(sourcePath + " is not a valid PNG.");
+const svg = readFileSync(sourcePath, "utf8");
+if (!svg.includes('viewBox="0 0 1040 1040"')) {
+  throw new Error("Unexpected Ads+ logo SVG viewBox.");
 }
-const width = source.readUInt32BE(16);
-const height = source.readUInt32BE(20);
-if (width !== 256 || height !== 256) {
-  throw new Error("The supplied Ads+ launcher artwork must be 256x256.");
+const pathMatch = svg.match(/<path\s+fill="#FFFFFF"\s+fill-rule="evenodd"\s+d="([^"]+)"\s*\/>/);
+if (!pathMatch || pathMatch[1].length < 1000) {
+  throw new Error("Could not read the supplied full white Ads+ logo vector path.");
 }
+const logoPath = pathMatch[1];
 
 const res = "android/app/src/main/res";
 const androidNs = "http://schemas.android.com/apk/res/android";
@@ -26,21 +26,22 @@ function writeResource(relativePath, content) {
   writeFileSync(path, content + "\n", "utf8");
 }
 
-// Preserve the exact full a+ and adsplus wordmark PNG. The transparent
-// whitespace was trimmed from the user's original logo before this asset
-// was added, so no handwritten or cropped substitute is used here.
-const sourceDir = res + "/drawable-nodpi";
-mkdirSync(sourceDir, { recursive: true });
-const logoDestination = sourceDir + "/adsplus_user_logo.png";
-copyFileSync(sourcePath, logoDestination);
-if (!readFileSync(logoDestination).equals(source)) {
-  throw new Error("Android launcher logo differs from the supplied white PNG.");
-}
+const vector = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<vector xmlns:android="' + androidNs + '"',
+  '    android:width="108dp"',
+  '    android:height="108dp"',
+  '    android:viewportWidth="1040"',
+  '    android:viewportHeight="1040">',
+  '    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="' + logoPath + '" />',
+  '</vector>'
+].join("\n");
+writeResource("drawable/adsplus_launcher_vector.xml", vector);
 
 const foreground = [
   '<?xml version="1.0" encoding="utf-8"?>',
   '<inset xmlns:android="' + androidNs + '"',
-  '    android:drawable="@drawable/adsplus_user_logo"',
+  '    android:drawable="@drawable/adsplus_launcher_vector"',
   '    android:insetLeft="21dp"',
   '    android:insetTop="21dp"',
   '    android:insetRight="21dp"',

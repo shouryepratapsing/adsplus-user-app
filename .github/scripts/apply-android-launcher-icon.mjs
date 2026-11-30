@@ -142,7 +142,7 @@ if (existsSync(googleServicesSource)) {
   console.warn("SETUP REQUIRED: google-services.json was not supplied. Native Google Sign-In cannot complete until the Firebase Android app is registered.");
 }
 
-console.log("PASS: exact supplied 256x256 Ads+ white logo copied byte-for-byte.");
-console.log("PASS: launcher inset preserves the entire a+ mark and adsplus wordmark.");
+console.log("PASS: launcher vector generated from public/adsplus-logo-white.svg.");
+console.log("PASS: Android launcher uses a safe inset for the full a+ mark and adsplus wordmark.");
 console.log("PASS: mocha-brown legacy and adaptive Android launcher icons generated.");
 console.log("PASS: native Google Credential Manager dependencies enabled.");

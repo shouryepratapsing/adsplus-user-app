@@ -26,6 +26,6 @@ Before native Google Sign-In can complete:
 1. Register an Android app in the `adsplus-user-app` Firebase project with package name `me.adsplus.userapp`.
 2. Add the SHA-1 certificate fingerprint used to sign the APK in Firebase Project Settings.
 3. Enable the Google provider in Firebase Authentication.
-4. Place the matching `google-services.json` at the repository root. The Android build script copies it into the generated Capacitor Android project and enables the Google Services Gradle plugin.
+4. Store the matching Android client config at `firebase/google-services.json`. The build script validates its project ID, package name and SHA-1 against the APK signing certificate, copies it into the generated Capacitor Android project, and enables the Google Services Gradle plugin.
 
-The JSON is a client configuration file, not a server credential. Restrict the Firebase/Google API key to the intended Android package and signing certificate. The Android build intentionally warns when the file is absent; a successful APK compile alone does not mean native Google Sign-In has been configured.
+The JSON is a client configuration file, not a server credential. It is stored in the designated Firebase folder so CI can assemble the Android app. Restrict the Firebase/Google API key to the intended Android package and signing certificate. The APK build fails if this configuration is missing or its signing SHA-1 does not match.

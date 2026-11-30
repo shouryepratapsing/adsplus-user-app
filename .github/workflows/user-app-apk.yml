@@ -10,6 +10,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "capacitor.config.json"
+      - "firebase/**"
       - ".github/workflows/user-app-apk.yml"
       - ".github/scripts/**"
   push:
@@ -82,6 +83,16 @@ jobs:
             -storepass android -alias androiddebugkey \
             | awk '/SHA1:/ { print "SHA1=" $2 }' \
             | tee "$RUNNER_TEMP/adsplus-firebase-setup/firebase-android-sha1.txt"
+      - name: Verify Firebase SHA-1 matches APK signing certificate
+        shell: bash
+        run: |
+          expected="$(node -e "const j=require('./firebase/google-services.json'); const c=j.client.find(x=>x.client_info?.android_client_info?.package_name==='me.adsplus.userapp'); const o=c?.oauth_client?.find(x=>x.client_type===1); process.stdout.write((o?.android_info?.certificate_hash||'').toLowerCase())")"
+          actual="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk '/SHA1:/ { gsub(":", "", $2); print tolower($2) }')"
+          if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
+            echo "::error::Firebase Android SHA-1 does not match the APK signing certificate."
+            exit 1
+          fi
+          echo "PASS: Firebase OAuth SHA-1 matches this APK signing certificate."
       - name: Upload Firebase Android SHA-1
         uses: actions/upload-artifact@v4
         with:

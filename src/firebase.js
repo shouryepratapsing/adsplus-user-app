@@ -1,5 +1,11 @@
 import { initializeApp, getApp, getApps } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
+import {
+  getAuth,
+  initializeAuth,
+  indexedDBLocalPersistence,
+  GoogleAuthProvider
+} from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: "AIzaSyBF64dO3FmiJEp7wO4vUQmHVBNUNcOULGc",
@@ -13,7 +19,21 @@ const firebaseConfig = {
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
+// Native WebViews need explicit persistent Firebase JS auth storage so the
+// native Google credential can also establish the app/API-facing JS session.
+function createFirebaseAuth() {
+  if (!Capacitor.isNativePlatform()) return getAuth(app);
 
+  try {
+    return initializeAuth(app, {
+      persistence: indexedDBLocalPersistence
+    });
+  } catch (error) {
+    if (error?.code === 'auth/already-initialized') return getAuth(app);
+    throw error;
+  }
+}
+
+export const auth = createFirebaseAuth();
+export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

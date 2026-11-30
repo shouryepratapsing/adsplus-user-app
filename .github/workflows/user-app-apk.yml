@@ -21,6 +21,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "capacitor.config.json"
+      - "firebase/**"
       - ".github/workflows/user-app-apk.yml"
       - ".github/scripts/**"
 

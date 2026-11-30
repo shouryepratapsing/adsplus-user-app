@@ -1,0 +1,400 @@
+/* Ads+ mobile layout and authentication polish */
+:root {
+  --ads-safe-top: env(safe-area-inset-top, 0px);
+  --ads-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.brand-mark.adsplus-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fffdfb;
+  box-shadow: 0 3px 12px rgba(49, 34, 23, .08);
+}
+.adsplus-brand-mark .adsplus-logo-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  object-fit: contain;
+}
+.theme-dark .adsplus-brand-mark {
+  background: #f7f5f1;
+}
+.theme-dark .adsplus-brand-mark .adsplus-logo-svg {
+  filter: none;
+}
+.mobile-brand-logo {
+  display: none;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  object-fit: contain;
+  border-radius: 9px;
+  background: #fffdfb;
+}
+.theme-dark .mobile-brand-logo {
+  background: #f7f5f1;
+}
+
+/* Empty-state icon, title and body must occupy separate grid rows. */
+.empty-state {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: start;
+  column-gap: 12px;
+  row-gap: 5px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 17px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 15px;
+  color: var(--muted);
+  background: rgba(111, 78, 55, .035);
+  text-align: left;
+}
+.empty-state > svg {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  color: var(--brown);
+  flex: none;
+}
+.empty-state > strong {
+  display: block;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.empty-state > span {
+  display: block;
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.theme-dark .empty-state {
+  border-color: var(--border);
+  background: rgba(255,255,255,.025);
+}
+.theme-dark .empty-state > svg {
+  color: #d8b69a;
+}
+.theme-dark .empty-state > strong {
+  color: var(--ink);
+}
+.theme-dark .empty-state > span {
+  color: var(--muted);
+}
+
+/* Login gate */
+.ads-auth-page {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  place-items: center;
+  padding: calc(26px + var(--ads-safe-top)) 17px calc(22px + var(--ads-safe-bottom));
+  color: #2f2923;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(159, 119, 87, .28), transparent 42%),
+    linear-gradient(145deg, #f6f1eb 0%, #e9e0d7 100%);
+}
+.ads-auth-shell {
+  display: flex;
+  width: min(100%, 430px);
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  margin: auto;
+}
+.ads-auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.ads-auth-logo-wrap {
+  display: grid;
+  width: 156px;
+  height: 156px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 13px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 34px;
+  background: #6f4e37;
+  box-shadow: 0 18px 42px rgba(72, 48, 31, .2);
+}
+.ads-auth-logo-wrap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ads-auth-brand-caption {
+  color: #7b604c;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 2px;
+}
+.ads-auth-card {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 29px 27px 23px;
+  border: 1px solid rgba(111,78,55,.13);
+  border-radius: 25px;
+  background: rgba(255,253,250,.97);
+  box-shadow: 0 18px 48px rgba(54, 39, 27, .11);
+}
+.ads-auth-eyebrow {
+  color: #98785e;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 1.7px;
+}
+.ads-auth-card h1 {
+  margin: 10px 0 8px;
+  color: #29231e;
+  font: 800 clamp(27px, 7vw, 33px)/1.16 Manrope, sans-serif;
+  letter-spacing: -1.1px;
+}
+.ads-auth-subtitle {
+  max-width: 340px;
+  margin: 0 0 23px;
+  color: #82796f;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.ads-auth-google {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 0 16px;
+  border: 1px solid #e5ddd4;
+  border-radius: 14px;
+  color: #352d27;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(44,32,23,.045);
+  font: 750 13px/1 Manrope, sans-serif;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.ads-auth-google:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #b99b82;
+  box-shadow: 0 8px 18px rgba(44,32,23,.09);
+}
+.ads-auth-google:active:not(:disabled) {
+  transform: translateY(0);
+}
+.ads-auth-google:disabled {
+  cursor: wait;
+  opacity: .72;
+}
+.ads-auth-google-mark {
+  width: 21px;
+  height: 21px;
+  flex: 0 0 21px;
+}
+.ads-auth-google > span {
+  flex: 1;
+  text-align: center;
+}
+.ads-auth-google > svg:last-child:not(.ads-auth-google-mark) {
+  flex: 0 0 17px;
+  color: #8b7868;
+}
+.ads-auth-button-spinner,
+.ads-auth-spinner {
+  display: block;
+  width: 19px;
+  height: 19px;
+  box-sizing: border-box;
+  border: 2px solid rgba(111,78,55,.18);
+  border-top-color: #6f4e37;
+  border-radius: 50%;
+  animation: ads-auth-spin .75s linear infinite;
+}
+.ads-auth-button-spinner {
+  flex: 0 0 19px;
+}
+.ads-auth-message {
+  margin-top: 13px;
+  padding: 11px 12px;
+  border: 1px solid #ecd3ca;
+  border-radius: 11px;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ads-auth-message.error {
+  color: #8a3f32;
+  background: #fff3ef;
+}
+.ads-auth-assurance {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 21px;
+  color: #7d746a;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.ads-auth-assurance svg {
+  flex: 0 0 16px;
+  color: #6f4e37;
+}
+.ads-auth-privacy {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid #eee7e0;
+  color: #9a9188;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.ads-auth-footer {
+  color: #918477;
+  font-size: 10px;
+  text-align: center;
+}
+.ads-auth-footer span {
+  padding: 0 5px;
+}
+.ads-auth-loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #725740;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ads-auth-loading .ads-auth-spinner {
+  width: 22px;
+  height: 22px;
+  border-width: 2.5px;
+}
+@keyframes ads-auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Edge-to-edge Android safe area and phone-width navigation. */
+@media (max-width: 640px) {
+  .main-column {
+    padding-bottom: calc(83px + var(--ads-safe-bottom));
+  }
+  .topbar {
+    height: calc(59px + var(--ads-safe-top));
+    box-sizing: border-box;
+    padding: var(--ads-safe-top) 13px 0;
+  }
+  .topbar-left,
+  .topbar-actions {
+    min-width: 0;
+    gap: 7px;
+  }
+  .mobile-brand-logo {
+    display: block;
+  }
+  .breadcrumb {
+    min-width: 0;
+    max-width: min(34vw, 150px);
+  }
+  .breadcrumb strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .theme-toggle {
+    flex: 0 0 auto;
+  }
+  .notification-btn {
+    flex: 0 0 32px;
+  }
+  .top-avatar {
+    flex: 0 0 30px;
+  }
+  .page-content {
+    padding-top: 22px;
+  }
+  .section-card {
+    min-width: 0;
+  }
+  .empty-state {
+    grid-template-columns: 25px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 15px 13px;
+  }
+  .empty-state > strong {
+    font-size: 13px;
+  }
+  .empty-state > span {
+    font-size: 11px;
+  }
+  .mobile-tabbar {
+    bottom: max(8px, var(--ads-safe-bottom));
+    padding-bottom: calc(7px + var(--ads-safe-bottom));
+  }
+  .ads-auth-logo-wrap {
+    width: 138px;
+    height: 138px;
+    border-radius: 31px;
+  }
+  .ads-auth-shell {
+    gap: 18px;
+  }
+  .ads-auth-card {
+    padding: 25px 21px 20px;
+    border-radius: 22px;
+  }
+}
+@media (max-width: 360px) {
+  .topbar {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+  .topbar-left,
+  .topbar-actions {
+    gap: 4px;
+  }
+  .mobile-brand-logo {
+    width: 27px;
+    height: 27px;
+    flex-basis: 27px;
+  }
+  .breadcrumb {
+    max-width: 28vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ads-auth-button-spinner,
+  .ads-auth-spinner,
+  .ads-auth-google {
+    animation: none;
+    transition: none;
+  }
+}

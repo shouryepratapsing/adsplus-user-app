@@ -14,13 +14,14 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
-    "firebase": "^13.1.0",
+    "firebase": "^11.2.0",
     "lucide-react": "^0.468.0",
     "react": "latest",
     "react-dom": "latest",
     "vite": "latest",
     "@capacitor/android": "^7.4.3",
-    "@capacitor/core": "^7.4.3"
+    "@capacitor/core": "^7.4.3",
+    "@capacitor-firebase/authentication": "7.5.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3"

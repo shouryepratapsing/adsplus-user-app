@@ -250,6 +250,7 @@ function authErrorMessage(error) {
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Google sign-in was cancelled. Tap Continue with Google to try again.';
   if (code === 'auth/network-request-failed') return 'Network error. Check your internet connection and try again.';
   if (code === 'auth/operation-not-allowed') return 'Google sign-in is not enabled in the Ads+ Firebase project.';
+  if (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported') return 'This Android build needs native Firebase Google Sign-In setup. Add the Android app SHA-1 in Firebase and include its google-services.json, then rebuild.';
   return 'Google sign-in could not be completed. Please try again.';
 }
 

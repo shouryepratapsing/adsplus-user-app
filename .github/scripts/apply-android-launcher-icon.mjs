@@ -1,16 +1,20 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-const favicon = readFileSync("public/favicon.svg", "utf8");
-const requiredBrandParts = [
-  'fill="#6f4e37"',
-  "M15 45 29 16h7l14 29h-9l-3-7H27l-3 7z",
-  "M49 9v12M43 15h12",
-];
-for (const part of requiredBrandParts) {
-  if (!favicon.includes(part)) {
-    throw new Error("Ads+ favicon brand source changed; review the launcher vector before building.");
-  }
+const sourcePath = "public/logo-white.png";
+if (!existsSync(sourcePath)) {
+  throw new Error("The exact Ads+ repository logo is missing: " + sourcePath);
+}
+
+const source = readFileSync(sourcePath);
+const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+if (source.length < 24 || !source.subarray(0, 8).equals(pngSignature)) {
+  throw new Error("public/logo-white.png is not a valid PNG.");
+}
+const width = source.readUInt32BE(16);
+const height = source.readUInt32BE(20);
+if (width !== height || width < 256) {
+  throw new Error("The Ads+ logo must be a square PNG of at least 256px.");
 }
 
 const res = "android/app/src/main/res";
@@ -22,49 +26,63 @@ function writeResource(relativePath, content) {
   writeFileSync(path, content + "\n", "utf8");
 }
 
-const legacyVector =
-  '<?xml version="1.0" encoding="utf-8"?>\n' +
-  '<vector xmlns:android="' + androidNs + '"\n' +
-  '    android:width="48dp"\n' +
-  '    android:height="48dp"\n' +
-  '    android:viewportWidth="64"\n' +
-  '    android:viewportHeight="64">\n' +
-  '    <path android:fillColor="#6F4E37" android:pathData="M19,0H45A19,19 0,0 1 64,19V45A19,19 0,0 1 45,64H19A19,19 0,0 1 0,45V19A19,19 0,0 1 19,0Z" />\n' +
-  '    <path android:fillColor="#FFFFFF" android:pathData="M15,45L29,16H36L50,45H41L38,38H27L24,45Z" />\n' +
-  '    <path android:fillColor="#00000000" android:strokeColor="#E6E0F0" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M49,9V21M43,15H55" />\n' +
-  '</vector>';
+const sourceDir = res + "/drawable-nodpi";
+mkdirSync(sourceDir, { recursive: true });
+const logoDestination = sourceDir + "/adsplus_logo_source.png";
+copyFileSync(sourcePath, logoDestination);
+if (!readFileSync(logoDestination).equals(source)) {
+  throw new Error("Copied launcher logo does not match public/logo-white.png byte-for-byte.");
+}
 
-const adaptiveForeground =
-  '<?xml version="1.0" encoding="utf-8"?>\n' +
-  '<vector xmlns:android="' + androidNs + '" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n' +
-  '    <group android:scaleX="1.4" android:scaleY="1.4" android:translateX="9.2" android:translateY="7.7">\n' +
-  '        <path android:fillColor="#FFFFFF" android:pathData="M15,45L29,16H36L50,45H41L38,38H27L24,45Z" />\n' +
-  '        <path android:fillColor="#00000000" android:strokeColor="#E6E0F0" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M49,9V21M43,15H55" />\n' +
-  '    </group>\n' +
-  '</vector>';
+const foreground = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<inset xmlns:android="' + androidNs + '"',
+  '    android:drawable="@drawable/adsplus_logo_source"',
+  '    android:insetLeft="10dp"',
+  '    android:insetTop="10dp"',
+  '    android:insetRight="10dp"',
+  '    android:insetBottom="10dp" />'
+].join("\n");
 
-const adaptiveIcon =
-  '<?xml version="1.0" encoding="utf-8"?>\n' +
-  '<adaptive-icon xmlns:android="' + androidNs + '">\n' +
-  '    <background android:drawable="@color/adsplus_icon_background" />\n' +
-  '    <foreground android:drawable="@drawable/adsplus_launcher_foreground" />\n' +
-  '</adaptive-icon>';
+const background = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<resources>',
+  '    <color name="adsplus_icon_background">#6F4E37</color>',
+  '</resources>'
+].join("\n");
 
-writeResource("values/adsplus_launcher_colors.xml",
-  '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="adsplus_icon_background">#6F4E37</color>\n</resources>');
-writeResource("drawable/adsplus_launcher_foreground.xml", adaptiveForeground);
-writeResource("mipmap-anydpi-v21/ic_launcher.xml", legacyVector);
-writeResource("mipmap-anydpi-v21/ic_launcher_round.xml", legacyVector);
+const legacyIcon = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<layer-list xmlns:android="' + androidNs + '">',
+  '    <item android:drawable="@color/adsplus_icon_background" />',
+  '    <item android:drawable="@drawable/adsplus_launcher_foreground" />',
+  '</layer-list>'
+].join("\n");
+
+const adaptiveIcon = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<adaptive-icon xmlns:android="' + androidNs + '">',
+  '    <background android:drawable="@color/adsplus_icon_background" />',
+  '    <foreground android:drawable="@drawable/adsplus_launcher_foreground" />',
+  '</adaptive-icon>'
+].join("\n");
+
+writeResource("values/adsplus_launcher_colors.xml", background);
+writeResource("drawable/adsplus_launcher_foreground.xml", foreground);
+writeResource("mipmap-anydpi-v21/ic_launcher.xml", legacyIcon);
+writeResource("mipmap-anydpi-v21/ic_launcher_round.xml", legacyIcon);
 writeResource("mipmap-anydpi-v26/ic_launcher.xml", adaptiveIcon);
 writeResource("mipmap-anydpi-v26/ic_launcher_round.xml", adaptiveIcon);
 
 const manifestPath = "android/app/src/main/AndroidManifest.xml";
-if (!existsSync(manifestPath)) throw new Error("Capacitor AndroidManifest.xml was not generated.");
+if (!existsSync(manifestPath)) {
+  throw new Error("Capacitor AndroidManifest.xml was not generated.");
+}
 let manifest = readFileSync(manifestPath, "utf8");
 if (!manifest.includes('android:icon="@mipmap/ic_launcher"')) {
   throw new Error("AndroidManifest.xml does not reference @mipmap/ic_launcher.");
 }
-if (!manifest.includes("android:roundIcon=")) {
+if (!manifest.includes('android:roundIcon="@mipmap/ic_launcher_round"')) {
   manifest = manifest.replace(
     'android:icon="@mipmap/ic_launcher"',
     'android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"'
@@ -72,4 +90,6 @@ if (!manifest.includes("android:roundIcon=")) {
   writeFileSync(manifestPath, manifest, "utf8");
 }
 
-console.log("Ads+ launcher branding applied: mocha-brown background, white A, lavender plus.");
+console.log("PASS: exact public/logo-white.png copied byte-for-byte.");
+console.log("PASS: launcher artwork is the original Ads+ a+ / adsplus wordmark (" + width + "x" + height + ").");
+console.log("PASS: Android legacy and adaptive launcher icons reference the original logo.");

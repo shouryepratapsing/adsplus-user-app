@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 // Build Android's native vector directly from the exact repository artwork.
@@ -123,34 +123,57 @@ if (/androidxCredentialsVersion\s*=/.test(variables)) {
 }
 writeFileSync(variablesPath, variables, "utf8");
 
-// The Android Firebase app file is provided by the project owner after the
-// Firebase console registers package me.adsplus.userapp and its SHA-1.
-// Do not fabricate credentials or ship a Web-only config as Android config.
-const googleServicesSource = "google-services.json";
-if (existsSync(googleServicesSource)) {
-  const googleServicesDest = "android/app/google-services.json";
-  copyFileSync(googleServicesSource, googleServicesDest);
-
-  const rootGradlePath = "android/build.gradle";
-  let rootGradle = readFileSync(rootGradlePath, "utf8");
-  if (!rootGradle.includes("com.google.gms:google-services")) {
-    rootGradle = rootGradle.replace(
-      /dependencies\s*\{/,
-      "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'"
-    );
-    writeFileSync(rootGradlePath, rootGradle, "utf8");
-  }
-
-  const appGradlePath = "android/app/build.gradle";
-  let appGradle = readFileSync(appGradlePath, "utf8");
-  if (!appGradle.includes("com.google.gms.google-services")) {
-    appGradle += "\napply plugin: 'com.google.gms.google-services'\n";
-    writeFileSync(appGradlePath, appGradle, "utf8");
-  }
-  console.log("PASS: Firebase Android google-services.json copied and Gradle plugin enabled.");
-} else {
-  console.warn("SETUP REQUIRED: google-services.json was not supplied. Native Google Sign-In cannot complete until the Firebase Android app is registered.");
+// Firebase Android client config is committed in a dedicated folder so the
+// generated Capacitor project receives it on every CI build.
+const googleServicesSource = "firebase/google-services.json";
+if (!existsSync(googleServicesSource)) {
+  throw new Error("Missing firebase/google-services.json; native Google Sign-In cannot be built.");
 }
+const googleServices = JSON.parse(readFileSync(googleServicesSource, "utf8"));
+if (googleServices?.project_info?.project_id !== "adsplus-user-app") {
+  throw new Error("Firebase Android config belongs to a different Firebase project.");
+}
+const androidClient = (googleServices.client || []).find(
+  (client) => client?.client_info?.android_client_info?.package_name === "me.adsplus.userapp"
+);
+if (!androidClient) {
+  throw new Error("Firebase Android config does not contain package me.adsplus.userapp.");
+}
+const androidOauth = (androidClient.oauth_client || []).find(
+  (client) => client?.client_type === 1 && client?.android_info?.package_name === "me.adsplus.userapp"
+);
+if (!androidOauth || !/^[a-f0-9]{40}$/i.test(androidOauth.android_info.certificate_hash || "")) {
+  throw new Error("Firebase Android config is missing a valid SHA-1 OAuth client for me.adsplus.userapp.");
+}
+const googleServicesDest = "android/app/google-services.json";
+copyFileSync(googleServicesSource, googleServicesDest);
+
+const rootGradlePath = "android/build.gradle";
+let rootGradle = readFileSync(rootGradlePath, "utf8");
+if (!rootGradle.includes("com.google.gms:google-services")) {
+  if (!/dependencies\s*\{/.test(rootGradle)) {
+    throw new Error("Could not locate root Gradle dependencies block for Google Services plugin.");
+  }
+  rootGradle = rootGradle.replace(
+    /dependencies\s*\{/,
+    "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'"
+  );
+  writeFileSync(rootGradlePath, rootGradle, "utf8");
+}
+if (!rootGradle.includes("com.google.gms:google-services")) {
+  throw new Error("Google Services Gradle classpath was not added.");
+}
+
+const appGradlePath = "android/app/build.gradle";
+let appGradle = readFileSync(appGradlePath, "utf8");
+if (!appGradle.includes("com.google.gms.google-services")) {
+  appGradle += "\napply plugin: 'com.google.gms.google-services'\n";
+  writeFileSync(appGradlePath, appGradle, "utf8");
+}
+if (!appGradle.includes("com.google.gms.google-services")) {
+  throw new Error("Google Services Gradle plugin was not applied to the Android app.");
+}
+console.log("PASS: matching Firebase Android config copied; Google Services Gradle plugin enabled.");
 
 console.log("PASS: launcher vector generated from public/adsplus-logo-white.svg.");
 console.log("PASS: Android launcher uses a safe inset for the full a+ mark and adsplus wordmark.");

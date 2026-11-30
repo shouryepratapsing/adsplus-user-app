@@ -114,7 +114,12 @@ jobs:
             exit 1
           fi
           expected="$(node -e "const j=require('./firebase/google-services.json'); const c=j.client.find(x=>x.client_info?.android_client_info?.package_name==='me.adsplus.userapp'); const o=c?.oauth_client?.find(x=>x.client_type===1); process.stdout.write((o?.android_info?.certificate_hash||'').toLowerCase())")"
-          actual="$("$apksigner" verify --print-certs "$apk" | awk -F': ' '/Signer #1 certificate SHA-1 digest:/ { gsub(":", "", $2); print tolower($2) }')"
+          signer_report="$("$apksigner" verify --print-certs "$apk" 2>&1)"
+          printf '%s\n' "$signer_report"
+          actual="$(printf '%s\n' "$signer_report" | sed -nE 's/.*SHA-1 digest:[[:space:]]*([[:xdigit:]:]+).*/\1/p' | head -n 1 | tr -d ':' | tr 'A-F' 'a-f')"
+          if [ -z "$actual" ]; then
+            actual="$(keytool -printcert -jarfile "$apk" | awk '/SHA1:/ { gsub(":", "", $2); print tolower($2) }')"
+          fi
           if [ -z "$actual" ] || [ "$actual" != "$expected" ]; then
             echo "::error::APK signer SHA-1 does not match Firebase Android OAuth certificate."
             echo "Expected: $expected"

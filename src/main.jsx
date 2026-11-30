@@ -13,7 +13,7 @@ import './update.css';
 import './dark-mode.css';
 import './mobile-polish.css';
 import { apiRequest, clearAccessToken, formatDateTime, formatINRFromPaise, getAccessToken, setAccessToken, readApiConfig } from './adsplus-api.js';
-import { getAdditionalUserInfo, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut as firebaseSignOut } from 'firebase/auth';
+import { getAdditionalUserInfo, getRedirectResult, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth, googleProvider } from './firebase.js';
 import AdminPanel from './AdminPanel.jsx';
 
@@ -57,20 +57,51 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (!active) return;
       setAuthUser(user);
       if (user) {
         setLoginError('');
-        user.getIdToken(true).then((token) => { setAccessToken(token); refreshData(); }).catch((error) => { console.error('Firebase token refresh failed:', error); setLoginError('Your Google session could not be refreshed. Please sign in again.'); });
+        user.getIdToken(true).then((token) => {
+          if (!active) return;
+          setAccessToken(token);
+          refreshData();
+        }).catch((error) => {
+          console.error('Firebase token refresh failed:', error);
+          if (active) setLoginError(authErrorMessage(error));
+        });
+      } else {
+        clearAccessToken();
       }
-      else clearAccessToken();
       setAuthLoading(false);
     }, (error) => {
       console.error('Firebase auth state error:', error);
-      setLoginError(authErrorMessage(error));
-      setAuthLoading(false);
+      if (active) {
+        setLoginError(authErrorMessage(error));
+        setAuthLoading(false);
+      }
     });
-    return unsubscribe;
+
+    // Firebase redirect flow returns after Google account selection. Resolve
+    // that result explicitly; onAuthStateChanged alone is not enough here.
+    getRedirectResult(auth).then(async (result) => {
+      if (!active || !result?.user) return;
+      const token = await result.user.getIdToken(true);
+      if (!active) return;
+      setAuthUser(result.user);
+      setAccessToken(token);
+      setLoginError('');
+      refreshData();
+    }).catch((error) => {
+      console.error('Google redirect result could not be completed:', error);
+      if (active) setLoginError(authErrorMessage(error));
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -141,14 +172,22 @@ function App() {
     setLoginError('');
     try {
       const credential = await signInWithPopup(auth, googleProvider);
+      if (!credential?.user) throw new Error('Google returned without an account. Please choose an account and continue again.');
       const additionalInfo = getAdditionalUserInfo(credential);
-      console.info('Ads+ Google sign-in completed.', { isNewUser: additionalInfo?.isNewUser === true });
       const token = await credential.user.getIdToken(true);
+      // Set the user immediately after Firebase confirms success. Do not wait
+      // for the asynchronous auth-state observer to unhide the dashboard.
+      setAuthUser(credential.user);
       setAccessToken(token);
+      setLoginError('');
       refreshData();
+      console.info('Ads+ Google sign-in completed.', {
+        isNewUser: additionalInfo?.isNewUser === true,
+        uid: credential.user.uid
+      });
     } catch (error) {
       console.error('Google sign-in failed:', error);
-      if (error?.code === 'auth/popup-blocked') {
+      if (error?.code === 'auth/popup-blocked' || error?.code === 'auth/web-storage-unsupported') {
         try {
           await signInWithRedirect(auth, googleProvider);
           return;
@@ -250,8 +289,11 @@ function authErrorMessage(error) {
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Google sign-in was cancelled. Tap Continue with Google to try again.';
   if (code === 'auth/network-request-failed') return 'Network error. Check your internet connection and try again.';
   if (code === 'auth/operation-not-allowed') return 'Google sign-in is not enabled in the Ads+ Firebase project.';
-  if (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported') return 'This Android build needs native Firebase Google Sign-In setup. Add the Android app SHA-1 in Firebase and include its google-services.json, then rebuild.';
-  return 'Google sign-in could not be completed. Please try again.';
+  if (code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported') return 'Google sign-in storage is blocked in this app. Please update Ads+ and retry using the secure sign-in flow.';
+  if (code === 'auth/network-request-failed') return 'Internet connection failed during Google sign-in. Check your network and retry.';
+  const detail = String(error?.message || '').replace(/^Firebase: /, '').split(' (auth/')[0].trim();
+  return detail ? 'Google sign-in failed: ' + detail : 'Google sign-in could not be completed. Please try again.';
+
 }
 
 function AuthLoadingScreen() {

@@ -12,3 +12,4 @@ src/*.before-*
 # Firebase Android client configuration (provided per Firebase project)
 google-services.json
 android/app/google-services.json
+!firebase/google-services.json

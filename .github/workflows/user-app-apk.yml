@@ -24,7 +24,7 @@ on:
       - ".github/scripts/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -38,6 +38,18 @@ jobs:
           node-version: 24
       - name: Install and build web app
         run: npm install && npm run build
+      - name: Save npm lockfile updated for this build
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "Update npm lockfile for native Firebase authentication"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
       - name: Generate Android project
         run: npx cap add android
       - name: Sync Capacitor

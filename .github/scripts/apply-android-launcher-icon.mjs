@@ -25,7 +25,7 @@ function writeResource(relativePath, content) {
   writeFileSync(path, content + "\n", "utf8");
 }
 
-const foreground = [
+const vector = [
   '<?xml version="1.0" encoding="utf-8"?>',
   '<vector xmlns:android="' + androidNs + '"',
   '    android:width="108dp"',
@@ -35,6 +35,19 @@ const foreground = [
   '    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="' + logoPath + '" />',
   '</vector>'
 ].join("\n");
+
+// Android adaptive icons crop to a circular safe zone. Inset the whole supplied
+// logo into the center so the a, plus and adsplus wordmark all stay visible.
+const foreground = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<inset xmlns:android="' + androidNs + '"',
+  '    android:drawable="@drawable/adsplus_launcher_vector"',
+  '    android:insetLeft="22dp"',
+  '    android:insetTop="22dp"',
+  '    android:insetRight="22dp"',
+  '    android:insetBottom="22dp" />'
+].join("\n");
+writeResource("drawable/adsplus_launcher_vector.xml", vector);
 
 const background = [
   '<?xml version="1.0" encoding="utf-8"?>',

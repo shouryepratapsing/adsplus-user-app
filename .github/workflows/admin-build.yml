@@ -13,6 +13,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm install
       - run: npm run build
       - run: node --check server.js

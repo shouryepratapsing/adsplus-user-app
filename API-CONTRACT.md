@@ -1,6 +1,6 @@
 # Ads+ User App — API contract
 
-The dashboard authenticates with Firebase Google Sign-In and sends the Firebase ID token as `Authorization: Bearer <token>`. The older email-OTP and creator-coupon API are not part of this release.
+The dashboard authenticates with Firebase Google Sign-In and sends the Firebase ID token as `Authorization: Bearer <token>`. The configured production API origin is `https://api.adsplusprof.me`. The older email-OTP and creator-coupon API are not part of this release.
 
 ## Configuration
 Set `public/adsplus-config.json` `apiBaseUrl` to the HTTPS origin of the deployed **production Ads+ API** only after production smoke tests pass. Keep it blank in previews until an environment-specific config is provided. Never put secrets in this public JSON.

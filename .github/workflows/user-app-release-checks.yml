@@ -16,9 +16,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm install
       - run: npm run build
       - name: Verify API contract and release boundaries
         run: |
@@ -34,7 +34,7 @@ jobs:
             ['payout idempotency key', /Idempotency-Key/.test(app) && /headers: extraHeaders/.test(api)],
             ['Firebase bearer auth header', api.includes('headers.Authorization') && api.includes('Bearer')],
             ['creator/referral navigation removed', !/id: 'coupons'/.test(app)],
-            ['production API origin not prematurely configured', config.apiBaseUrl === ''],
+            ['production API origin configured', config.apiBaseUrl === 'https://api.adsplusprof.me'],
             ['API contract documents manual payout', /manual UPI payout/.test(contract)]
           ];
           for (const [name, pass] of checks) {

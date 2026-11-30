@@ -1,3 +1,5 @@
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
+
 const TOKEN_KEY = 'adsplus.accessToken';
 let cachedConfig;
 
@@ -34,27 +36,56 @@ export async function apiRequest(path, { method = 'GET', body, signal, accessTok
   const token = accessToken || getAccessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  let response;
-  try {
-    response = await fetch(`${apiBaseUrl}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
-      mode: 'cors',
-      credentials: 'omit',
-    });
-  } catch {
-    throw new Error('Ads+ backend could not be reached. Check the server URL, internet and CORS settings.');
-  }
-  const raw = await response.text();
+  let status = 0;
   let payload = {};
-  try { payload = raw ? JSON.parse(raw) : {}; } catch { payload = { message: raw }; }
-  if (!response.ok) {
-    if (response.status === 401) clearAccessToken();
-    const message = payload?.message || payload?.error || `Ads+ service returned ${response.status}`;
+  if (Capacitor.isNativePlatform()) {
+    // Android WebView requests originate from https://localhost. Use the
+    // native HTTP bridge for API traffic so CORS does not block authenticated
+    // requests; keep ordinary fetch for the hosted web/PWA version.
+    let nativeResponse;
+    try {
+      nativeResponse = await CapacitorHttp.request({
+        url: `${apiBaseUrl}${path}`,
+        method,
+        headers,
+        data: body,
+        connectTimeout: 15000,
+        readTimeout: 15000,
+        responseType: 'json',
+      });
+    } catch (error) {
+      console.error('Ads+ native API request failed:', error);
+      throw new Error('Ads+ services are temporarily unavailable. Check your internet connection and try again.');
+    }
+    status = Number(nativeResponse.status || 0);
+    payload = nativeResponse.data ?? {};
+    if (typeof payload === 'string') {
+      try { payload = payload ? JSON.parse(payload) : {}; }
+      catch { payload = { message: payload }; }
+    }
+  } else {
+    let response;
+    try {
+      response = await fetch(`${apiBaseUrl}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
+        mode: 'cors',
+        credentials: 'omit',
+      });
+    } catch {
+      throw new Error('Ads+ services are temporarily unavailable. Please try again.');
+    }
+    status = response.status;
+    const raw = await response.text();
+    try { payload = raw ? JSON.parse(raw) : {}; } catch { payload = { message: raw }; }
+  }
+  if (status < 200 || status >= 300) {
+    if (status === 401) clearAccessToken();
+    const message = payload?.message || payload?.error || `Ads+ service returned ${status}`;
     const error = new Error(String(message));
-    error.status = response.status;
+    error.status = status;
     error.code = payload?.error || null;
     throw error;
   }

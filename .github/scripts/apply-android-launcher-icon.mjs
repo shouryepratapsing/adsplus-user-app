@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 // Build Android's native vector directly from the exact repository artwork.
@@ -78,6 +78,16 @@ writeResource("mipmap-anydpi-v21/ic_launcher_round.xml", legacyIcon);
 writeResource("mipmap-anydpi-v26/ic_launcher.xml", adaptiveIcon);
 writeResource("mipmap-anydpi-v26/ic_launcher_round.xml", adaptiveIcon);
 
+// Capacitor's template also creates density-specific Android robot icons.
+// Remove those stale fallbacks so every supported Android API uses the Ads+
+// legacy layer-list (API 21–25) or the Ads+ adaptive icon (API 26+).
+for (const density of ["ldpi", "mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"]) {
+  for (const name of ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]) {
+    const staleIcon = res + "/mipmap-" + density + "/" + name;
+    if (existsSync(staleIcon)) unlinkSync(staleIcon);
+  }
+}
+
 const manifestPath = "android/app/src/main/AndroidManifest.xml";
 if (!existsSync(manifestPath)) {
   throw new Error("Capacitor AndroidManifest.xml was not generated.");
@@ -144,5 +154,5 @@ if (existsSync(googleServicesSource)) {
 
 console.log("PASS: launcher vector generated from public/adsplus-logo-white.svg.");
 console.log("PASS: Android launcher uses a safe inset for the full a+ mark and adsplus wordmark.");
-console.log("PASS: mocha-brown legacy and adaptive Android launcher icons generated.");
+console.log("PASS: mocha-brown legacy and adaptive Android launcher icons generated; default Android bitmap fallbacks removed.");
 console.log("PASS: native Google Credential Manager dependencies enabled.");

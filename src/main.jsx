@@ -59,20 +59,35 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (!active) return;
       setAuthUser(user);
       if (user) {
         setLoginError('');
-        user.getIdToken(true).then((token) => { setAccessToken(token); refreshData(); }).catch((error) => { console.error('Firebase token refresh failed:', error); setLoginError('Your Google session could not be refreshed. Please sign in again.'); });
+        user.getIdToken(true).then((token) => {
+          if (!active) return;
+          setAccessToken(token);
+          refreshData();
+        }).catch((error) => {
+          console.error('Firebase token refresh failed:', error);
+          if (active) setLoginError(authErrorMessage(error));
+        });
+      } else {
+        clearAccessToken();
       }
-      else clearAccessToken();
       setAuthLoading(false);
     }, (error) => {
       console.error('Firebase auth state error:', error);
-      setLoginError(authErrorMessage(error));
-      setAuthLoading(false);
+      if (active) {
+        setLoginError(authErrorMessage(error));
+        setAuthLoading(false);
+      }
     });
-    return unsubscribe;
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   // Browser redirects need an explicit result handler. Native Android uses the
@@ -84,7 +99,9 @@ function App() {
       if (!active || !result?.user) return;
       const token = await result.user.getIdToken(true);
       if (!active) return;
+      setAuthUser(result.user);
       setAccessToken(token);
+      setLoginError('');
       refreshData();
     }).catch((error) => {
       if (!active) return;
@@ -189,7 +206,11 @@ function App() {
         }
       }
       const token = await user.getIdToken(true);
+      // Publish the completed Firebase session to React state immediately.
+      // The auth-state listener remains the source of truth for refreshes.
+      setAuthUser(user);
       setAccessToken(token);
+      setLoginError('');
       refreshData();
       notify('Google sign-in successful. Loading your Ads+ account.');
     } catch (error) {

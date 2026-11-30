@@ -2,6 +2,16 @@ name: Build User App Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.json"
+      - ".github/workflows/user-app-apk.yml"
+      - ".github/scripts/**"
   push:
     branches: [main]
     paths:

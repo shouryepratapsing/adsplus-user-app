@@ -1,21 +1,20 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-const sourcePath = "public/adsplus-user-logo-icon-256.png";
+const sourcePath = "public/adsplus-logo-white.svg";
 if (!existsSync(sourcePath)) {
-  throw new Error("The user-supplied Ads+ launcher artwork is missing: " + sourcePath);
+  throw new Error("The white transparent Ads+ logo is missing: " + sourcePath);
 }
 
-const source = readFileSync(sourcePath);
-const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-if (source.length < 24 || !source.subarray(0, 8).equals(pngSignature)) {
-  throw new Error(sourcePath + " is not a valid PNG.");
+const svg = readFileSync(sourcePath, "utf8");
+if (!svg.includes('viewBox="0 0 1040 1040"')) {
+  throw new Error("Unexpected Ads+ supplied-logo vector viewBox.");
 }
-const width = source.readUInt32BE(16);
-const height = source.readUInt32BE(20);
-if (width !== 256 || height !== 256) {
-  throw new Error("The supplied logo launcher artwork must be 256x256 pixels.");
+const pathMatch = svg.match(/<path\s+fill="#FFFFFF"\s+fill-rule="evenodd"\s+d="([^"]+)"\s*\/>/);
+if (!pathMatch || pathMatch[1].length < 1000) {
+  throw new Error("The supplied white Ads+ logo path could not be read.");
 }
+const logoPath = pathMatch[1];
 
 const res = "android/app/src/main/res";
 const androidNs = "http://schemas.android.com/apk/res/android";
@@ -26,22 +25,15 @@ function writeResource(relativePath, content) {
   writeFileSync(path, content + "\n", "utf8");
 }
 
-const sourceDir = res + "/drawable-nodpi";
-mkdirSync(sourceDir, { recursive: true });
-const logoDestination = sourceDir + "/adsplus_user_logo.png";
-copyFileSync(sourcePath, logoDestination);
-if (!readFileSync(logoDestination).equals(source)) {
-  throw new Error("Copied Android launcher artwork differs from the user-supplied PNG.");
-}
-
 const foreground = [
   '<?xml version="1.0" encoding="utf-8"?>',
-  '<inset xmlns:android="' + androidNs + '"',
-  '    android:drawable="@drawable/adsplus_user_logo"',
-  '    android:insetLeft="12dp"',
-  '    android:insetTop="12dp"',
-  '    android:insetRight="12dp"',
-  '    android:insetBottom="12dp" />'
+  '<vector xmlns:android="' + androidNs + '"',
+  '    android:width="108dp"',
+  '    android:height="108dp"',
+  '    android:viewportWidth="1040"',
+  '    android:viewportHeight="1040">',
+  '    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="' + logoPath + '" />',
+  '</vector>'
 ].join("\n");
 
 const background = [
@@ -90,6 +82,6 @@ if (!manifest.includes('android:roundIcon="@mipmap/ic_launcher_round"')) {
   writeFileSync(manifestPath, manifest, "utf8");
 }
 
-console.log("PASS: exact user-supplied Ads+ logo PNG copied byte-for-byte.");
-console.log("PASS: Android launcher artwork dimensions verified (" + width + "x" + height + ").");
-console.log("PASS: Android legacy and adaptive launcher icons use the supplied white wordmark on mocha-brown.");
+console.log("PASS: exact white vector artwork loaded from public/adsplus-logo-white.svg.");
+console.log("PASS: vector path length " + logoPath.length + "; no bitmap recompression or lossy conversion.");
+console.log("PASS: mocha-brown legacy and Android adaptive launcher icons generated.");

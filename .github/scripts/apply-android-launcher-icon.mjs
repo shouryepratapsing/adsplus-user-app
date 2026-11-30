@@ -1,20 +1,20 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-const sourcePath = "public/logo-white.png";
+const sourcePath = "public/adsplus-user-logo-icon-256.png";
 if (!existsSync(sourcePath)) {
-  throw new Error("The exact Ads+ repository logo is missing: " + sourcePath);
+  throw new Error("The user-supplied Ads+ launcher artwork is missing: " + sourcePath);
 }
 
 const source = readFileSync(sourcePath);
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 if (source.length < 24 || !source.subarray(0, 8).equals(pngSignature)) {
-  throw new Error("public/logo-white.png is not a valid PNG.");
+  throw new Error(sourcePath + " is not a valid PNG.");
 }
 const width = source.readUInt32BE(16);
 const height = source.readUInt32BE(20);
-if (width !== height || width < 256) {
-  throw new Error("The Ads+ logo must be a square PNG of at least 256px.");
+if (width !== 256 || height !== 256) {
+  throw new Error("The supplied logo launcher artwork must be 256x256 pixels.");
 }
 
 const res = "android/app/src/main/res";
@@ -28,20 +28,20 @@ function writeResource(relativePath, content) {
 
 const sourceDir = res + "/drawable-nodpi";
 mkdirSync(sourceDir, { recursive: true });
-const logoDestination = sourceDir + "/adsplus_logo_source.png";
+const logoDestination = sourceDir + "/adsplus_user_logo.png";
 copyFileSync(sourcePath, logoDestination);
 if (!readFileSync(logoDestination).equals(source)) {
-  throw new Error("Copied launcher logo does not match public/logo-white.png byte-for-byte.");
+  throw new Error("Copied Android launcher artwork differs from the user-supplied PNG.");
 }
 
 const foreground = [
   '<?xml version="1.0" encoding="utf-8"?>',
   '<inset xmlns:android="' + androidNs + '"',
-  '    android:drawable="@drawable/adsplus_logo_source"',
-  '    android:insetLeft="10dp"',
-  '    android:insetTop="10dp"',
-  '    android:insetRight="10dp"',
-  '    android:insetBottom="10dp" />'
+  '    android:drawable="@drawable/adsplus_user_logo"',
+  '    android:insetLeft="12dp"',
+  '    android:insetTop="12dp"',
+  '    android:insetRight="12dp"',
+  '    android:insetBottom="12dp" />'
 ].join("\n");
 
 const background = [
@@ -90,6 +90,6 @@ if (!manifest.includes('android:roundIcon="@mipmap/ic_launcher_round"')) {
   writeFileSync(manifestPath, manifest, "utf8");
 }
 
-console.log("PASS: exact public/logo-white.png copied byte-for-byte.");
-console.log("PASS: launcher artwork is the original Ads+ a+ / adsplus wordmark (" + width + "x" + height + ").");
-console.log("PASS: Android legacy and adaptive launcher icons reference the original logo.");
+console.log("PASS: exact user-supplied Ads+ logo PNG copied byte-for-byte.");
+console.log("PASS: Android launcher artwork dimensions verified (" + width + "x" + height + ").");
+console.log("PASS: Android legacy and adaptive launcher icons use the supplied white wordmark on mocha-brown.");

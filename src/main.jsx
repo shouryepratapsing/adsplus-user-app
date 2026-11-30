@@ -13,7 +13,9 @@ import './update.css';
 import './dark-mode.css';
 import './mobile-polish.css';
 import { apiRequest, clearAccessToken, formatDateTime, formatINRFromPaise, getAccessToken, setAccessToken, readApiConfig } from './adsplus-api.js';
-import { getAdditionalUserInfo, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut as firebaseSignOut } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
+import { getAdditionalUserInfo, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signInWithPopup, signInWithRedirect, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth, googleProvider } from './firebase.js';
 import AdminPanel from './AdminPanel.jsx';
 
@@ -57,20 +59,56 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (!active) return;
       setAuthUser(user);
       if (user) {
         setLoginError('');
-        user.getIdToken(true).then((token) => { setAccessToken(token); refreshData(); }).catch((error) => { console.error('Firebase token refresh failed:', error); setLoginError('Your Google session could not be refreshed. Please sign in again.'); });
+        user.getIdToken(true).then((token) => {
+          if (!active) return;
+          setAccessToken(token);
+          refreshData();
+        }).catch((error) => {
+          console.error('Firebase token refresh failed:', error);
+          if (active) setLoginError(authErrorMessage(error));
+        });
+      } else {
+        clearAccessToken();
       }
-      else clearAccessToken();
       setAuthLoading(false);
     }, (error) => {
       console.error('Firebase auth state error:', error);
-      setLoginError(authErrorMessage(error));
-      setAuthLoading(false);
+      if (active) {
+        setLoginError(authErrorMessage(error));
+        setAuthLoading(false);
+      }
     });
-    return unsubscribe;
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  // Browser redirects need an explicit result handler. Native Android uses the
+  // Credential Manager callback below and never enters the WebView redirect flow.
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return undefined;
+    let active = true;
+    getRedirectResult(auth).then(async (result) => {
+      if (!active || !result?.user) return;
+      const token = await result.user.getIdToken(true);
+      if (!active) return;
+      setAuthUser(result.user);
+      setAccessToken(token);
+      setLoginError('');
+      refreshData();
+    }).catch((error) => {
+      if (!active) return;
+      console.error('Google redirect sign-in failed:', error);
+      setLoginError(authErrorMessage(error));
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -140,23 +178,43 @@ function App() {
     setAuthBusy(true);
     setLoginError('');
     try {
-      const credential = await signInWithPopup(auth, googleProvider);
-      const additionalInfo = getAdditionalUserInfo(credential);
-      console.info('Ads+ Google sign-in completed.', { isNewUser: additionalInfo?.isNewUser === true });
-      const token = await credential.user.getIdToken(true);
-      setAccessToken(token);
-      refreshData();
-    } catch (error) {
-      console.error('Google sign-in failed:', error);
-      if (error?.code === 'auth/popup-blocked') {
+      let user;
+      if (Capacitor.isNativePlatform()) {
+        // Native Credential Manager returns a Google ID token. Exchange it for
+        // a Firebase JS credential so onAuthStateChanged and the Ads+ API share
+        // the exact same authenticated account session.
+        const nativeResult = await FirebaseAuthentication.signInWithGoogle({ useCredentialManager: true });
+        const googleIdToken = nativeResult?.credential?.idToken;
+        if (!googleIdToken) {
+          throw new Error('Google returned no ID token. Check the Firebase Android app configuration and SHA-1 certificate.');
+        }
+        const firebaseCredential = GoogleAuthProvider.credential(googleIdToken);
+        const signedIn = await signInWithCredential(auth, firebaseCredential);
+        user = signedIn.user;
+        const additionalInfo = getAdditionalUserInfo(signedIn);
+        console.info('Ads+ native Google sign-in completed.', { isNewUser: additionalInfo?.isNewUser === true });
+      } else {
         try {
+          const signedIn = await signInWithPopup(auth, googleProvider);
+          const additionalInfo = getAdditionalUserInfo(signedIn);
+          console.info('Ads+ Google sign-in completed.', { isNewUser: additionalInfo?.isNewUser === true });
+          user = signedIn.user;
+        } catch (error) {
+          if (error?.code !== 'auth/popup-blocked' && error?.code !== 'auth/popup-closed-by-user') throw error;
           await signInWithRedirect(auth, googleProvider);
           return;
-        } catch (redirectError) {
-          console.error('Google redirect sign-in failed:', redirectError);
-          error = redirectError;
         }
       }
+      const token = await user.getIdToken(true);
+      // Publish the completed Firebase session to React state immediately.
+      // The auth-state listener remains the source of truth for refreshes.
+      setAuthUser(user);
+      setAccessToken(token);
+      setLoginError('');
+      refreshData();
+      notify('Google sign-in successful. Loading your Ads+ account.');
+    } catch (error) {
+      console.error('Google sign-in failed:', error);
       const message = authErrorMessage(error);
       setLoginError(message);
       if (authUser) notify(message);
@@ -167,6 +225,7 @@ function App() {
 
   const signOut = async () => {
     try {
+      if (Capacitor.isNativePlatform()) await FirebaseAuthentication.signOut();
       await firebaseSignOut(auth);
       clearAccessToken();
       setDashboard(null);
@@ -213,7 +272,7 @@ function App() {
   return <div className={`app-shell ${darkMode ? 'theme-dark' : 'theme-light'}`}>
     <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
       <button className="brand" onClick={() => navigate('home')} aria-label="Ads+ home">
-        <span className="brand-mark adsplus-brand-mark"><img className="adsplus-logo-svg" src="/adsplus-logo.svg" alt="Ads+ logo" /></span>
+        <span className="brand-mark adsplus-brand-mark"><img className="adsplus-logo-light" src="/adsplus-logo-black.png" alt="Ads+ logo" /><img className="adsplus-logo-dark" src="/adsplus-logo-white.png" alt="" aria-hidden="true" /></span>
         <span className="brand-copy"><strong>Ads<span>+</span></strong><small>REWARDS, REIMAGINED</small></span>
       </button>
       <div className="sidebar-caption">YOUR WORKSPACE</div>
@@ -227,7 +286,7 @@ function App() {
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <div className="main-column">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-quiet" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button><img className="mobile-brand-logo" src="/adsplus-logo.svg" alt="Ads+" /><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{pageLabel(page)}</strong></div></div><div className="topbar-actions"><button type="button" className={`theme-toggle ${darkMode ? 'is-dark' : 'is-light'}`} role="switch" aria-checked={darkMode} aria-label={darkMode ? 'Turn dark mode off' : 'Turn dark mode on'} title={darkMode ? 'Dark mode: on' : 'Dark mode: off'} onClick={() => setDarkMode((value) => !value)}><span className="theme-toggle-icon">{darkMode ? <Sun size={17} /> : <Moon size={17} />}</span><span className="theme-toggle-label">Dark mode</span><span className="theme-switch-track"><span className="theme-switch-thumb" /></span></button><button className="notification-btn icon-quiet" aria-label="Refresh live account data" onClick={refreshData}><Activity size={18} /></button><button className="top-avatar" onClick={() => navigate('profile')} aria-label="Your profile">{String(profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</button></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu icon-quiet" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X size={21} /> : <Menu size={21} />}</button><span className="mobile-brand-logo-wrap"><img className="mobile-brand-logo mobile-brand-logo-light" src="/adsplus-logo-black.png" alt="Ads+" /><img className="mobile-brand-logo mobile-brand-logo-dark" src="/adsplus-logo-white.png" alt="" aria-hidden="true" /></span><div className="breadcrumb"><span>Workspace</span><ChevronRight size={14} /><strong>{pageLabel(page)}</strong></div></div><div className="topbar-actions"><button type="button" className={`theme-toggle ${darkMode ? 'is-dark' : 'is-light'}`} role="switch" aria-checked={darkMode} aria-label={darkMode ? 'Turn dark mode off' : 'Turn dark mode on'} title={darkMode ? 'Dark mode: on' : 'Dark mode: off'} onClick={() => setDarkMode((value) => !value)}><span className="theme-toggle-icon">{darkMode ? <Sun size={17} /> : <Moon size={17} />}</span><span className="theme-toggle-label">Dark mode</span><span className="theme-switch-track"><span className="theme-switch-thumb" /></span></button><button className="notification-btn icon-quiet" aria-label="Refresh live account data" onClick={refreshData}><Activity size={18} /></button><button className="top-avatar" onClick={() => navigate('profile')} aria-label="Your profile">{String(profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</button></div></header>
       <main className="page-content">
         {page === 'home' && <HomePage navigate={navigate} dashboard={dashboard} backendState={backendState} />}
         {page === 'earnings' && <EarningsPage navigate={navigate} dashboard={dashboard} backendState={backendState} />}
@@ -244,7 +303,13 @@ function App() {
 }
 
 function authErrorMessage(error) {
-  const code = error?.code || '';
+  const code = String(error?.code || '');
+  const detail = String(error?.message || '');
+  if (/DEVELOPER_ERROR|ApiException: 10|12500|missing.*google-services|FirebaseApp.*not initialized/i.test(code + ' ' + detail)) {
+    return 'Google account select ho raha hai, lekin Firebase Android setup incomplete hai. Firebase mein package me.adsplus.userapp register karke SHA-1 add karo, Google provider enable karo aur matching google-services.json app build mein include karo.';
+  }
+  if (/12501|sign.?in cancelled|canceled by user/i.test(code + ' ' + detail)) return 'Google sign-in cancel ho gaya. Dobara Continue with Google dabao.';
+
   if (code === 'auth/unauthorized-domain') return 'This app domain is not authorized in Firebase. Add adsplus-user-app.onrender.com to Firebase Authentication → Settings → Authorized domains.';
   if (code === 'auth/popup-blocked') return 'Google sign-in popup was blocked. Allow popups, then try again.';
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return 'Google sign-in was cancelled. Tap Continue with Google to try again.';
@@ -262,7 +327,7 @@ function AuthGate({ onGoogleSignIn, loading, error }) {
   return <div className="ads-auth-page">
     <div className="ads-auth-shell">
       <div className="ads-auth-brand">
-        <div className="ads-auth-logo-wrap"><img src="/adsplus-logo-white.svg" alt="Ads+" /></div>
+        <div className="ads-auth-logo-wrap"><img src="/adsplus-logo-white.png" alt="Ads+" /></div>
         <span className="ads-auth-brand-caption">REWARDS, REIMAGINED</span>
       </div>
       <section className="ads-auth-card">

@@ -1,5 +1,13 @@
 {
   "appId": "me.adsplus.userapp",
   "appName": "AdsPlus User",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "providers": [
+        "google.com"
+      ],
+      "skipNativeAuth": false
+    }
+  }
 }

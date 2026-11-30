@@ -24,7 +24,7 @@ on:
       - ".github/scripts/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -32,12 +32,26 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 24
       - name: Install and build web app
         run: npm install && npm run build
+      - name: Save npm lockfile updated for this build
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "Update npm lockfile for native Firebase authentication"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
       - name: Generate Android project
         run: npx cap add android
       - name: Sync Capacitor
@@ -49,6 +63,31 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Restore stable Ads+ debug signing certificate
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: adsplus-user-app-debug-keystore-v1
+      - name: Prepare and report Firebase Android SHA-1
+        run: |
+          mkdir -p "$HOME/.android" "$RUNNER_TEMP/adsplus-firebase-setup"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Android Debug,O=Android,C=US" -noprompt
+          fi
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -alias androiddebugkey \
+            | awk '/SHA1:/ { print "SHA1=" $2 }' \
+            | tee "$RUNNER_TEMP/adsplus-firebase-setup/firebase-android-sha1.txt"
+      - name: Upload Firebase Android SHA-1
+        uses: actions/upload-artifact@v4
+        with:
+          name: AdsPlus-Firebase-Android-SHA1
+          path: ${{ runner.temp }}/adsplus-firebase-setup/firebase-android-sha1.txt
+          retention-days: 30
       - name: Build debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug

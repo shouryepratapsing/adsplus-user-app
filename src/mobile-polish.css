@@ -14,31 +14,39 @@
   background: #fffdfb;
   box-shadow: 0 3px 12px rgba(49, 34, 23, .08);
 }
-.adsplus-brand-mark .adsplus-logo-svg {
+.adsplus-brand-mark .adsplus-logo-light,
+.adsplus-brand-mark .adsplus-logo-dark {
   display: block;
   width: 100%;
   height: 100%;
-  padding: 4px;
+  padding: 0;
   object-fit: contain;
 }
+.adsplus-brand-mark .adsplus-logo-dark { display: none; }
 .theme-dark .adsplus-brand-mark {
   background: #f7f5f1;
 }
-.theme-dark .adsplus-brand-mark .adsplus-logo-svg {
-  filter: none;
-}
-.mobile-brand-logo {
+.theme-dark .adsplus-brand-mark .adsplus-logo-light { display: none; }
+.theme-dark .adsplus-brand-mark .adsplus-logo-dark { display: block; }
+.mobile-brand-logo-wrap {
   display: none;
   width: 31px;
   height: 31px;
   flex: 0 0 31px;
-  object-fit: contain;
+  overflow: hidden;
   border-radius: 9px;
   background: #fffdfb;
 }
-.theme-dark .mobile-brand-logo {
-  background: #f7f5f1;
+.mobile-brand-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
+.mobile-brand-logo-dark { display: none; }
+.theme-dark .mobile-brand-logo-wrap { background: #f7f5f1; }
+.theme-dark .mobile-brand-logo-light { display: none; }
+.theme-dark .mobile-brand-logo-dark { display: block; }
 
 /* Empty-state icon, title and body must occupy separate grid rows. */
 .empty-state {
@@ -138,7 +146,7 @@
   height: 156px;
   box-sizing: border-box;
   place-items: center;
-  padding: 13px;
+  padding: 2px;
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.15);
   border-radius: 34px;
@@ -316,7 +324,7 @@
     min-width: 0;
     gap: 7px;
   }
-  .mobile-brand-logo {
+  .mobile-brand-logo-wrap {
     display: block;
   }
   .breadcrumb {

@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "918151839730",
+    "project_id": "adsplus-user-app",
+    "storage_bucket": "adsplus-user-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:918151839730:android:a269e2c0d3455f0167f56b",
+        "android_client_info": {
+          "package_name": "me.adsplus.userapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "918151839730-busb7s98v4u8fklbd7luhu455a5h9170.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "me.adsplus.userapp",
+            "certificate_hash": "c9eb44c9508494850a1dcceef7eb9218f75f39a3"
+          }
+        },
+        {
+          "client_id": "918151839730-bmj5bd5ci5s838pgcnadd8629aapu0j7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC89biwTR53JrvkaCNXuShALFBPdr6ZkGk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "918151839730-bmj5bd5ci5s838pgcnadd8629aapu0j7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

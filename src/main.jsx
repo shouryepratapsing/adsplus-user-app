@@ -128,18 +128,36 @@ function App() {
         setBackendState({ status: 'not_configured', message: 'No backend URL is configured. Real account data cannot load until Ads+ server services are deployed and connected.' });
         return;
       }
-      const token = authUser ? await authUser.getIdToken() : getAccessToken();
-      if (!token) {
-        setDashboard(null);
-        setBackendState({ status: 'signed_out', message: 'Sign in with Google to load Firebase-authenticated account earnings.' });
-        return;
-      }
       try {
-        const [earnings, history, payoutResponse] = await Promise.all([
-          apiRequest('/v1/me/earnings', { accessToken: token }),
-          apiRequest('/v1/me/earnings/history?limit=50&offset=0', { accessToken: token }),
-          apiRequest('/v1/payouts?limit=50&offset=0', { accessToken: token })
-        ]);
+        let token = authUser ? await authUser.getIdToken(true) : getAccessToken();
+        if (!token) {
+          setDashboard(null);
+          setBackendState({ status: 'signed_out', message: 'Sign in with Google to load Firebase-authenticated account earnings.' });
+          return;
+        }
+        if (authUser) setAccessToken(token);
+
+        const loadAccount = async (idToken) => {
+          const results = await Promise.allSettled([
+            apiRequest('/v1/me/earnings', { accessToken: idToken }),
+            apiRequest('/v1/me/earnings/history?limit=50&offset=0', { accessToken: idToken }),
+            apiRequest('/v1/payouts?limit=50&offset=0', { accessToken: idToken })
+          ]);
+          const failed = results.find((result) => result.status === 'rejected');
+          if (failed) throw failed.reason;
+          return results.map((result) => result.value);
+        };
+
+        let accountData;
+        try {
+          accountData = await loadAccount(token);
+        } catch (error) {
+          if (!authUser || error?.status !== 401) throw error;
+          token = await authUser.getIdToken(true);
+          setAccessToken(token);
+          accountData = await loadAccount(token);
+        }
+        const [earnings, history, payoutResponse] = accountData;
         if (!active) return;
         const toPaise = (milli) => { try { return (BigInt(milli || 0) / 1000n).toString(); } catch { return '0'; } };
         const entries = (history.items || []).map(item => ({
@@ -168,7 +186,7 @@ function App() {
       } catch (error) {
         if (!active) return;
         setDashboard(null);
-        setBackendState({ status: !getAccessToken() ? 'signed_out' : 'error', message: error?.message || 'Could not load live Ads+ earnings.' });
+        setBackendState({ status: authUser ? 'error' : 'signed_out', message: error?.message || 'Could not load live Ads+ earnings.' });
       }
     })();
     return () => { active = false; };
@@ -247,13 +265,24 @@ function App() {
     const paise = BigInt(whole) * 100n + BigInt(fraction.padEnd(2,'0'));
     if (paise < 2000n) throw new Error('Minimum payout is ₹20.');
     if (!upiId || !upiId.trim()) throw new Error('Enter the payout destination requested by Ads+.');
+    const payoutRequest = (token) => apiRequest('/v1/payouts', {
+      method: 'POST',
+      body: { amount_paise: paise.toString(), upi_id: upiId.trim() },
+      accessToken: token,
+      headers: { 'Idempotency-Key': payoutIdempotencyKey },
+    });
     let result;
     try {
-      result = await apiRequest('/v1/payouts', {
-        method: 'POST',
-        body: { amount_paise: paise.toString(), upi_id: upiId.trim() },
-        headers: { 'Idempotency-Key': payoutIdempotencyKey },
-      });
+      let token = authUser ? await authUser.getIdToken(true) : getAccessToken();
+      if (authUser) setAccessToken(token);
+      try {
+        result = await payoutRequest(token);
+      } catch (error) {
+        if (!authUser || error?.status !== 401) throw error;
+        token = await authUser.getIdToken(true);
+        setAccessToken(token);
+        result = await payoutRequest(token);
+      }
     } catch (error) {
       // Definitive 4xx rejection: rotate for the next corrected request.
       // Network/5xx errors remain ambiguous, so retain the key for retry.

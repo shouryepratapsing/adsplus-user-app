@@ -11,6 +11,7 @@ import './styles.css';
 import './update.css';
 import './dark-mode.css';
 import './mobile-polish.css';
+import './demo-nav.css';
 import { formatDateTime, formatINRFromPaise } from './adsplus-api.js';
 
 

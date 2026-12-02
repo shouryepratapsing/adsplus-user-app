@@ -417,3 +417,59 @@
     transition: none;
   }
 }
+
+
+/* Native-feeling press feedback: remove Android/WebView's blue tap flash. */
+html,
+body,
+#root,
+#root * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a[href],
+[role="button"],
+[role="switch"],
+[role="tab"],
+summary,
+label {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled),
+  a[href],
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"],
+  [role="tab"],
+  summary,
+  label {
+    transition: transform 180ms cubic-bezier(.2, .8, .2, 1), filter 180ms ease;
+  }
+
+  button:not(:disabled):active,
+  a[href]:active,
+  [role="button"]:not([aria-disabled="true"]):active,
+  [role="switch"]:active,
+  [role="tab"]:active,
+  summary:active,
+  label:active {
+    transform: perspective(650px) scale(.965) rotateX(4deg);
+    transform-origin: center;
+    filter: brightness(.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a[href],
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  summary,
+  label {
+    transition: none;
+  }
+}

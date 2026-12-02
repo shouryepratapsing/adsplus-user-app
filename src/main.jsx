@@ -88,7 +88,14 @@ function App() {
     window.setTimeout(() => setToast(''), 3600);
   };
   const navigate = (target) => {
-    window.history.pushState({}, '', target === 'admin' ? '/admin' : '/');
+    const nextPath = target === 'admin' ? '/admin' : '/';
+    if (target !== page || window.location.pathname !== nextPath) {
+      window.history.pushState(
+        { ...(window.history.state || {}), adsPlusPage: target },
+        '',
+        nextPath
+      );
+    }
     setPage(target);
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -96,7 +103,21 @@ function App() {
   const refreshData = () => setRefreshKey((v) => v + 1);
 
   useEffect(() => {
-    const onPopState = () => setPage(window.location.pathname.startsWith('/admin') ? 'admin' : 'home');
+    // Store the current view in the history entry so Android/browser Back
+    // returns to the previously selected tab instead of always jumping Home.
+    window.history.replaceState(
+      { ...(window.history.state || {}), adsPlusPage: page },
+      '',
+      window.location.href
+    );
+    const onPopState = (event) => {
+      const previousPage = event.state?.adsPlusPage;
+      const knownPages = ['home', 'earnings', 'wallet', 'profile', 'help', 'admin'];
+      setPage(knownPages.includes(previousPage)
+        ? previousPage
+        : window.location.pathname.startsWith('/admin') ? 'admin' : 'home');
+      setMenuOpen(false);
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);

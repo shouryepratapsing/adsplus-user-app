@@ -565,7 +565,7 @@ function ProfilePage({ navigate, notify, dashboard, backendState, authUser, auth
   const profile = dashboard?.user || dashboard?.profile || {};
   const services = dashboard?.services || {};
   const connectionStatus = connected ? 'Connected' : backendState.status === 'not_configured' ? 'Needs setup' : backendState.status === 'error' ? 'Connection error' : 'Not linked';
-  return <><PageHeading title="Profile & settings" subtitle="Manage your account, preferences and sign-in." /><section className="profile-hero"><div className="profile-avatar-large">{String(profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</div><div className="profile-main-copy"><h2>{profile.display_name || profile.name || 'Ads+ account'}</h2><p>{authUser?.email || profile.email || 'No Google account signed in'}</p><div className="profile-chips"><span><span className={`status-point ${connected ? 'status-point-on' : ''}`} /> {connectionStatus}</span><span><ShieldCheck size={13} /> Verified account</span></div></div>{authUser ? <button className="secondary-button" onClick={onSignOut}>Sign out <LogOut size={14} /></button> : <button className="google-signin-button" onClick={onConnect} disabled={authLoading}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9V33C9.3 39.7 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4 16.1 4 9.3 8.3 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/></svg>{authLoading ? 'Checking…' : 'Continue with Google'}</button>}</section><div className="profile-grid"><section className="section-card"><div className="section-header"><div><h2>Account connections</h2><p>Your current account and payout status.</p></div></div><ConnectionRow icon={Mail} title="Google account" detail={authUser?.email || 'Sign in with your Google account'} status={authUser ? 'Signed in' : authLoading ? 'Checking…' : 'Not signed in'} /><ConnectionRow icon={CreditCard} title="Payout service" detail="Real payouts require an approved provider" status={services.payout_enabled ? 'Enabled' : 'Not enabled'} /></section><section className="section-card"><div className="section-header"><div><h2>Account details</h2><p>Your account status.</p></div><Settings2 size={18} /></div><SweetEmptyBox title={connected ? 'Account connected' : 'Sign in to continue'} icon={LockKeyhole} />{!authUser && <button className="google-signin-button settings-action" onClick={onConnect} disabled={authLoading}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9V33C9.3 39.7 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4 16.1 4 9.3 8.3 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/></svg>{authLoading ? 'Checking…' : 'Continue with Google'}</button>}{connected && <button className="secondary-button settings-action" onClick={() => notify('Use the refresh button at the top to update your account information.')}>Refresh guidance</button>}</section></div><section className="section-card account-safety"><span className="safety-icon"><LockKeyhole size={20} /></span><div><h2>Data safety</h2><p>Ads+ verifies wallet balances, creator referrals and withdrawal requests to keep your account accurate and secure.</p></div><button className="text-link" onClick={() => navigate('help')}>Read help <ArrowRight size={14} /></button></section></>;
+  return <><PageHeading title="Profile & settings" subtitle="Manage your account, preferences and sign-in." /><section className="profile-hero"><div className="profile-avatar-large">{String(profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</div><div className="profile-main-copy"><h2>{profile.display_name || profile.name || 'Ads+ account'}</h2><p>{authUser?.email || profile.email || 'No Google account signed in'}</p><div className="profile-chips"><span><span className={`status-point ${connected ? 'status-point-on' : ''}`} /> {connectionStatus}</span><span><ShieldCheck size={13} /> Verified account</span></div></div>{authUser ? <button className="secondary-button" onClick={onSignOut}>Sign out <LogOut size={14} /></button> : <button className="google-signin-button" onClick={onConnect} disabled={authLoading}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9V33C9.3 39.7 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4 16.1 4 9.3 8.3 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/></svg>{authLoading ? 'Checking…' : 'Continue with Google'}</button>}</section><div className="profile-grid"><section className="section-card"><div className="section-header"><div><h2>Account connections</h2><p>Your current account and payout status.</p></div></div><ConnectionRow icon={Mail} title="Google account" detail={authUser?.email || 'Sign in with your Google account'} status={authUser ? 'Signed in' : authLoading ? 'Checking…' : 'Not signed in'} /><ConnectionRow icon={CreditCard} title="Payout service" detail="Real payouts require an approved provider" status={services.payout_enabled ? 'Enabled' : 'Not enabled'} /></section><section className="section-card"><div className="section-header"><div><h2>Account details</h2><p>Your account status.</p></div><Settings2 size={18} /></div><SweetEmptyBox title={connected ? 'Account connected' : 'Sign in to continue'} icon={LockKeyhole} />{!authUser && <button className="google-signin-button settings-action" onClick={onConnect} disabled={authLoading}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9V33C9.3 39.7 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4 16.1 4 9.3 8.3 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/></svg>{authLoading ? 'Checking…' : 'Continue with Google'}</button>}{connected && <button className="secondary-button settings-action" onClick={() => notify('Use the refresh button at the top to update your account information.')}>Refresh guidance</button>}</section></div><section className="section-card account-safety"><span className="safety-icon"><LockKeyhole size={20} /></span><div><h2>Data safety</h2><p>Ads+ uses verified ad events, wallet records and payout requests to keep your account information accurate and secure.</p></div><button className="text-link" onClick={() => navigate('help')}>Read help <ArrowRight size={14} /></button></section></>;
 }
 
 function ConnectionRow({ icon: Icon, title, detail, status }) { return <div className="connection-row"><span className="connection-icon"><Icon size={17} /></span><div className="connection-copy"><strong>{title}</strong><small>{detail}</small></div><span className="connection-status"><span />{status}</span></div>; }
@@ -587,8 +587,7 @@ function FeedbackWidget() {
       await apiRequest('/v1/feedback', {
         method: 'POST',
         body: { message: clean },
-        anonymous: true,
-        baseUrl: 'https://api.adsplusprof.me'
+        anonymous: true
       });
       setMessage('');
       setStatus('Sent. Thank you for your feedback.');
@@ -636,10 +635,72 @@ function FeedbackWidget() {
 }
 
 
-function HelpPage({ notify }) { const [openFaq, setOpenFaq] = useState(0); const faqs = [
-  ['Are earnings active?', 'Your earnings appear after an ad view has been verified by Ads+.'],
-  ['Can I withdraw money?', 'Once payouts are enabled and your available balance meets the minimum, submit your UPI details from Wallet.'],
-  ['Will the extension share my account?', 'Use the same Ads+ account when connecting the browser extension.'],
-]; return <><PageHeading title="Help centre" subtitle="Account setup, earnings and payouts." /><section className="help-hero"><div className="help-orb large"><Headphones size={25} /></div><div><p>Find answers about your account, earnings and payouts.</p></div><button className="secondary-button" onClick={() => notify('Support contact is not available yet.') }><MessageCircle size={15} /> Contact support</button></section><section className="section-card faq-card"><div className="section-header"><div><h2>Frequently asked questions</h2></div><CircleHelp size={19} /></div>{faqs.map(([q,a],i)=><div className={`faq-item ${openFaq===i?'faq-open':''}`} key={q}><button onClick={() => setOpenFaq(openFaq===i?-1:i)} aria-expanded={openFaq===i}><span>{q}</span><span className="faq-toggle">{openFaq===i?<X size={15}/>:<Plus size={15}/>}</span></button>{openFaq===i&&<p>{a}</p>}</div>)}</section><section className="section-card support-info-grid"><div><ShieldCheck size={19}/><strong>Safety first</strong><p>Never share a banking PIN, UPI PIN or password with support.</p></div></section></>; }
+function HelpPage() {
+  const [openFaq, setOpenFaq] = useState(0);
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState('');
+  const faqs = [
+    ['When is an ad view counted?', 'A Sponsored link must stay visible in the foreground for at least 5 seconds and pass server verification.'],
+    ['When can I use my rewards?', 'Verified rewards remain pending during a 30-day hold. Eligible rewards may become available after the hold and account checks.'],
+    ['What is the minimum payout?', 'The minimum payout request is ₹20. Requests are reviewed manually. Never share your UPI PIN or banking password.'],
+    ['How do I connect the extension?', 'Use the same Google account in Ads+ and the browser extension. Open the extension popup and choose Connect Ads+ account.'],
+    ['How much do users receive?', 'The user share is 65% of verified eligible ad revenue. Rewards are not guaranteed and depend on eligibility and verification.']
+  ];
+  const submitFeedback = async (event) => {
+    event.preventDefault();
+    const clean = message.trim();
+    if (!clean || sending) return;
+    setSending(true);
+    setStatus('');
+    try {
+      await apiRequest('/v1/feedback', {
+        method: 'POST',
+        body: { message: clean },
+        anonymous: true
+      });
+      setMessage('');
+      setStatus('Message sent. Thank you for contacting Ads+.');
+    } catch (error) {
+      setStatus(error?.message || 'Could not send your message. Please try again.');
+    } finally {
+      setSending(false);
+    }
+  };
+  return <>
+    <PageHeading title="Help centre" subtitle="Account setup, earnings, rewards and payouts." />
+    <section className="help-hero">
+      <div className="help-orb large"><Headphones size={25} /></div>
+      <div><p>Find answers about account setup, verified rewards and payouts.</p></div>
+    </section>
+    <section className="section-card faq-card">
+      <div className="section-header"><div><h2>Frequently asked questions</h2></div><CircleHelp size={19} /></div>
+      {faqs.map(([q, a], i) => <div className={'faq-item ' + (openFaq === i ? 'faq-open' : '')} key={q}>
+        <button onClick={() => setOpenFaq(openFaq === i ? -1 : i)} aria-expanded={openFaq === i}>
+          <span>{q}</span><span className="faq-toggle">{openFaq === i ? <X size={15} /> : <Plus size={15} />}</span>
+        </button>
+        {openFaq === i && <p>{a}</p>}
+      </div>)}
+    </section>
+    <section className="section-card support-contact-card">
+      <div className="section-header">
+        <div><h2>Contact Ads+ support</h2><p>Send a message to the Ads+ team. Do not include passwords, UPI PINs or banking credentials.</p></div>
+        <MessageCircle size={19} />
+      </div>
+      <form className="support-contact-form" onSubmit={submitFeedback}>
+        <label htmlFor="adsplus-help-message">Your message</label>
+        <textarea id="adsplus-help-message" value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} rows={4} placeholder="Describe your question or issue…" required />
+        <div className="support-contact-actions">
+          <button className="primary-button" type="submit" disabled={sending || !message.trim()}>{sending ? 'Sending…' : 'Send message'}</button>
+          <span>Up to 2,000 characters</span>
+        </div>
+        {status && <p className="support-contact-status" role="status">{status}</p>}
+      </form>
+    </section>
+    <section className="section-card support-info-grid">
+      <div><ShieldCheck size={19}/><strong>Safety first</strong><p>Never share a banking PIN, UPI PIN or password with support.</p></div>
+    </section>
+  </>;
+}
 
 createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);

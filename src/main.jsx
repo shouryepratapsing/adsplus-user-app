@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { createRoot } from 'react-dom/client';
 import {
@@ -82,6 +82,9 @@ function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const mobileTabbarRef = useRef(null);
+  const mobileTabbarPillRef = useRef(null);
+  const previousMobileNavPositionRef = useRef(null);
 
   const notify = (message) => {
     setToast(message);
@@ -101,6 +104,88 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const refreshData = () => setRefreshKey((v) => v + 1);
+
+  // Keep one shared active pill mounted so it can glide between all mobile tabs.
+  // The same effect runs for taps and browser/Android Back navigation.
+  useEffect(() => {
+    const nav = mobileTabbarRef.current;
+    const pill = mobileTabbarPillRef.current;
+    if (!nav || !pill) return;
+
+    const findActiveButton = () => [...nav.querySelectorAll('[data-mobile-nav-id]')]
+      .find((button) => button.dataset.mobileNavId === page);
+    const activeButton = findActiveButton();
+
+    if (!activeButton) {
+      pill.getAnimations?.().forEach((animation) => animation.cancel());
+      pill.style.opacity = '0';
+      previousMobileNavPositionRef.current = null;
+      return;
+    }
+
+    const navRect = nav.getBoundingClientRect();
+    const buttonRect = activeButton.getBoundingClientRect();
+    const target = {
+      page,
+      x: buttonRect.left - navRect.left - nav.clientLeft,
+      width: buttonRect.width
+    };
+    const previous = previousMobileNavPositionRef.current;
+    pill.style.opacity = '1';
+
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (previous && previous.page !== page && !reduceMotion && typeof pill.animate === 'function') {
+      const middleX = (previous.x + target.x) / 2;
+      const middleWidth = (previous.width + target.width) / 2;
+      try {
+        const animation = pill.animate([
+          { transform: `translateX(${previous.x}px) scaleX(1) scaleY(1)`, width: `${previous.width}px` },
+          { offset: 0.38, transform: `translateX(${middleX}px) scaleX(1.16) scaleY(.88)`, width: `${middleWidth}px` },
+          { offset: 0.72, transform: `translateX(${target.x}px) scaleX(.94) scaleY(1.06)`, width: `${target.width}px` },
+          { transform: `translateX(${target.x}px) scaleX(1) scaleY(1)`, width: `${target.width}px` }
+        ], {
+          duration: 560,
+          easing: 'cubic-bezier(.22, 1, .36, 1)',
+          fill: 'both'
+        });
+        animation.onfinish = () => {
+          pill.style.width = `${target.width}px`;
+          pill.style.transform = `translateX(${target.x}px)`;
+          animation.cancel();
+        };
+      } catch {
+        pill.style.width = `${target.width}px`;
+        pill.style.transform = `translateX(${target.x}px)`;
+      }
+    } else {
+      pill.style.width = `${target.width}px`;
+      pill.style.transform = `translateX(${target.x}px)`;
+    }
+
+    previousMobileNavPositionRef.current = target;
+
+    // Keep the shared pill aligned after rotation or a viewport resize.
+    const resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => {
+          const resizedButton = findActiveButton();
+          if (!resizedButton) return;
+          const resizedNavRect = nav.getBoundingClientRect();
+          const resizedButtonRect = resizedButton.getBoundingClientRect();
+          const resizedTarget = {
+            page,
+            x: resizedButtonRect.left - resizedNavRect.left - nav.clientLeft,
+            width: resizedButtonRect.width
+          };
+          pill.getAnimations?.().forEach((item) => item.cancel());
+          pill.style.width = `${resizedTarget.width}px`;
+          pill.style.transform = `translateX(${resizedTarget.x}px)`;
+          previousMobileNavPositionRef.current = resizedTarget;
+        })
+      : null;
+    resizeObserver?.observe(nav);
+    return () => resizeObserver?.disconnect();
+  }, [page]);
+
 
   useEffect(() => {
     // Store the current view in the history entry so Android/browser Back
@@ -392,7 +477,25 @@ function App() {
       </main>
       <footer className="page-footer"><span>© 2026 Ads+</span><span className="footer-dot">·</span><button onClick={() => navigate('help')}>Help centre</button><span className="footer-spacer" /><span className="footer-lock"><LockKeyhole size={12} /> {backendState.status === 'connected' ? 'Live account connected' : 'Live account not connected'}</span></footer>
     </div>
-    <nav className="mobile-tabbar" aria-label="Mobile navigation">{NAV.map((item) => { const Icon = item.icon; return <button key={item.id} className={page === item.id ? 'current' : ''} onClick={() => navigate(item.id)}><Icon size={19} /><span>{item.label}</span></button>; })}</nav>
+    <nav ref={mobileTabbarRef} className="mobile-tabbar" aria-label="Mobile navigation">
+      <span ref={mobileTabbarPillRef} className="mobile-tabbar-indicator" aria-hidden="true" />
+      {NAV.map((item) => {
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            data-mobile-nav-id={item.id}
+            aria-current={page === item.id ? 'page' : undefined}
+            className={page === item.id ? 'current' : ''}
+            onClick={() => navigate(item.id)}
+          >
+            <Icon size={19} />
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
     {toast && <div className="toast" role="status"><CheckCircle2 size={17} />{toast}</div>}
   </div>;
 }

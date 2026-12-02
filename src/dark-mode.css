@@ -78,7 +78,8 @@
 .theme-dark .page-footer button { color:#d5b59a; }
 .theme-dark .mobile-tabbar { border-color:rgba(233,223,211,.16); background:rgba(27,26,25,.95); box-shadow:0 8px 28px rgba(0,0,0,.38); }
 .theme-dark .mobile-tabbar button { color:#aaa198; }
-.theme-dark .mobile-tabbar button.current { color:#e8cbb3; background:#362a22; }
+.theme-dark .mobile-tabbar button.current { color:#e8cbb3; background:transparent; }
+.theme-dark .mobile-tabbar-indicator { background:#362a22; box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 2px 8px rgba(0,0,0,.2); }
 .theme-dark .toast { color:#f4eee7; background:#302923; }
 .theme-dark .coupon-hero { border-color:#45352a; }
 .theme-dark .wallet-main-card { border-color:#45352a; }

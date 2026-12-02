@@ -66,9 +66,9 @@ function makeDemoDashboard() {
   const now = Date.now();
   const ago = (hours) => new Date(now - hours * 60 * 60 * 1000).toISOString();
   const rewards = [
-    { id: 'demo-reward-001', kind: 'reward', type: 'reward', label: 'Verified ad reward', description: 'Verified ad reward', status: 'pending', amount_milli_paise: '12500', amount_paise: '12', created_at: ago(5), available_at: ago(-30 * 24) },
-    { id: 'demo-reward-002', kind: 'reward', type: 'reward', label: 'Sponsored link view', description: 'Sponsored link view', status: 'credited', amount_milli_paise: '87500', amount_paise: '87', created_at: ago(44), available_at: ago(14) },
-    { id: 'demo-reward-003', kind: 'reward', type: 'reward', label: 'Verified ad reward', description: 'Verified ad reward', status: 'credited', amount_milli_paise: '80000', amount_paise: '80', created_at: ago(96), available_at: ago(66) }
+    { id: 'demo-reward-001', kind: 'reward', type: 'reward', label: 'Verified ad reward', description: 'Verified ad reward', status: 'pending', amount_milli_paise: '1250000', amount_paise: '1250', created_at: ago(5), available_at: ago(-30 * 24) },
+    { id: 'demo-reward-002', kind: 'reward', type: 'reward', label: 'Sponsored link view', description: 'Sponsored link view', status: 'credited', amount_milli_paise: '8750000', amount_paise: '8750', created_at: ago(44), available_at: ago(14) },
+    { id: 'demo-reward-003', kind: 'reward', type: 'reward', label: 'Verified ad reward', description: 'Verified ad reward', status: 'credited', amount_milli_paise: '8000000', amount_paise: '8000', created_at: ago(96), available_at: ago(66) }
   ];
   const payouts = [
     { id: 'demo-payout-001', type: 'payout', label: 'Payout request', description: 'Payout request', status: 'paid', amount_paise: '5000', created_at: ago(120) }
@@ -94,7 +94,7 @@ function App() {
   const [dashboard, setDashboard] = useState(makeDemoDashboard);
   const [refreshKey, setRefreshKey] = useState(0);
   const [backendState, setBackendState] = useState({ status: 'connected', message: 'Demo mode — sample data only.' });
-  const authUser = DEMO_USER;
+  const demoUser = DEMO_USER;
   const mobileTabbarRef = useRef(null);
   const mobileTabbarPillRef = useRef(null);
   const previousMobileNavPositionRef = useRef(null);
@@ -259,7 +259,7 @@ function App() {
       })}</nav>
       <div className="sidebar-spacer" />
       <button className="text-link sidebar-help-link" onClick={() => navigate('help')}><Headphones size={16} /> Help centre</button>
-      <div className="side-user"><div className="avatar">{String(authUser?.displayName || profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</div><div className="side-user-copy"><strong>{authUser?.displayName || profile.display_name || profile.name || 'Ads+ account'}</strong><small>{profile.email || (backendState.status === 'connected' ? 'Connected' : 'Not connected')}</small></div><button className="icon-quiet" onClick={() => navigate('profile')} aria-label="Open profile"><ChevronRight size={16} /></button></div>
+      <div className="side-user"><div className="avatar">{String(demoUser.displayName || profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</div><div className="side-user-copy"><strong>{authUser?.displayName || profile.display_name || profile.name || 'Ads+ account'}</strong><small>{profile.email || (backendState.status === 'connected' ? 'Connected' : 'Not connected')}</small></div><button className="icon-quiet" onClick={() => navigate('profile')} aria-label="Open profile"><ChevronRight size={16} /></button></div>
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <div className="main-column">
@@ -268,7 +268,7 @@ function App() {
         {page === 'home' && <HomePage navigate={navigate} dashboard={dashboard} backendState={backendState} showBalances={showBalances} setShowBalances={setShowBalances} />}
         {page === 'earnings' && <EarningsPage navigate={navigate} dashboard={dashboard} backendState={backendState} />}
         {page === 'wallet' && <WalletPage notify={notify} dashboard={dashboard} backendState={backendState} onWithdraw={requestWithdrawal} showBalances={showBalances} setShowBalances={setShowBalances} />}
-        {page === 'profile' && <ProfilePage navigate={navigate} notify={notify} dashboard={dashboard} backendState={backendState} authUser={authUser} />}
+        {page === 'profile' && <ProfilePage navigate={navigate} notify={notify} dashboard={dashboard} backendState={backendState}  />}
         {page === 'help' && <HelpPage notify={notify} />}
       </main>
       
@@ -349,7 +349,7 @@ function HomePage({ navigate, dashboard, backendState, showBalances, setShowBala
         emptyTitle="No recent activity"
       />
     </section>
-    <SweetEmptyBox title={connected ? 'Account connected' : 'Sign in to continue'} icon={ShieldCheck} />
+    <SweetEmptyBox title="Demo account preview" icon={ShieldCheck} />
   </>;
 }
 
@@ -385,11 +385,7 @@ function WalletPage({ notify, dashboard, backendState, onWithdraw, showBalances,
   return <><PageHeading title="Wallet" subtitle={connected ? 'Your balance and payout history.' : 'Sign in to view your balance and request a payout.'} /><section className="wallet-page-grid"><section className="wallet-main-card"><div className="wallet-main-top"><span><Wallet size={16} /> AVAILABLE BALANCE</span><button type="button" className="balance-visibility-toggle wallet-balance-eye" onClick={() => setShowBalances(value => !value)} aria-label={showBalances ? 'Hide balances' : 'Show balances'} aria-pressed={!showBalances} title={showBalances ? 'Hide balances' : 'Show balances'}>{showBalances ? <Eye size={17} /> : <EyeOff size={17} />}</button></div><strong>{showBalances ? formatINRFromPaise(connected ? wallet.available_paise : undefined) : '••••••'}</strong><p>{connected ? 'Your Ads+ balance' : 'Sign in to view your balance.'}</p><div className="wallet-mini-stats"><div><small>Pending rewards</small><b>{showBalances ? formatINRFromPaise(connected ? wallet.pending_paise : undefined) : '••••••'}</b></div><div><small>Total earned</small><b>{showBalances ? formatINRFromPaise(connected ? wallet.total_earned_paise : undefined) : '••••••'}</b></div></div></section><section className="section-card withdraw-card"><div className="section-header"><div><h2>Withdraw funds</h2><p>{payoutEnabled ? 'Submit a payout request.' : 'Payouts are not available yet.'}</p></div><span className="small-icon"><ArrowUpRight size={18} /></span></div><div className="warning-callout"><CircleAlert size={17} /><p><strong>{payoutEnabled ? 'Verification required.' : 'Not available yet.'}</strong> {payoutEnabled ? 'Ads+ checks your available balance and payout eligibility before accepting your request.' : 'Payouts will be available once this feature is enabled.'}</p></div><form className="withdraw-form" onSubmit={submit}><label htmlFor="withdraw-amount">Amount (INR)</label><div className="amount-input-wrap"><span>₹</span><input id="withdraw-amount" type="number" inputMode="decimal" min="20" step="0.01" placeholder="Enter amount" value={amount} onChange={(event) => setAmount(event.target.value)} disabled={!payoutEnabled || sending} required /></div><label htmlFor="withdraw-upi">UPI ID / payout destination</label><input id="withdraw-upi" type="text" autoComplete="off" placeholder="Enter your approved payout ID" value={upiId} onChange={(event) => setUpiId(event.target.value)} disabled={!payoutEnabled || sending} required /><p className="field-helper">Ads+ will verify your payout details before processing the payment.</p><button className="primary-button form-submit" type="submit" disabled={!payoutEnabled || sending}>{sending ? 'Submitting…' : payoutEnabled ? 'Request withdrawal' : 'Withdrawals unavailable'} <LockKeyhole size={15} /></button></form></section></section><section className="section-card payment-explainer"><div className="explainer-icon"><ShieldCheck size={19} /></div><div><h2>Secure payout process</h2><p>Ads+ verifies your balance and payout status to keep your account accurate and secure. Never share your UPI PIN or banking password.</p></div></section><section className="section-card"><div className="section-header"><div><h2>Withdrawal activity</h2><p>Your recent withdrawal requests.</p></div></div><ActivityList items={connected ? withdrawals : []} emptyTitle="No withdrawals yet" /></section></>;
 }
 
-function ProfilePage({ navigate, notify, dashboard, backendState, authUser }) {
-  const connected = backendState.status === 'connected' && Boolean(dashboard);
-  const profile = dashboard?.user || dashboard?.profile || {};
-  const services = dashboard?.services || {};
-  const connectionStatus = connected ? 'Demo account' : backendState.status === 'error' ? 'Preview error' : 'Demo preview';
+function ProfilePage({ navigate, notify }) {
   return <>
     <PageHeading title="Profile & settings" subtitle="Explore the demo profile and account preferences." />
     <section className="profile-hero">

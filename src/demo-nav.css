@@ -55,6 +55,7 @@
   }
 
   .mobile-tabbar button.current {
+    flex: 1.7 1 0;
     color: #fff;
     background: transparent;
   }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { createRoot } from 'react-dom/client';
 import {
@@ -10,6 +10,7 @@ import {
 import './styles.css';
 import './update.css';
 import './dark-mode.css';
+import './mobile-polish.css';
 import { apiRequest, clearAccessToken, formatDateTime, formatINRFromPaise, getAccessToken, setAccessToken, readApiConfig } from './adsplus-api.js';
 import { getAdditionalUserInfo, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
 import { auth, googleProvider } from './firebase.js';
@@ -27,6 +28,24 @@ const NAV = [
   { id: 'wallet', label: 'Wallet', icon: Wallet },
   { id: 'profile', label: 'Profile', icon: UserRound },
 ];
+
+function popTab(button) {
+  if (!button || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const el = button.querySelector('[data-nav-content]') || button;
+  if (typeof el.animate !== 'function') return;
+  el.getAnimations?.().forEach((animation) => animation.cancel());
+  el.animate(
+    [
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.15)', offset: 0.4 },
+      { transform: 'scale(1)' }
+    ],
+    {
+      duration: 380,
+      easing: 'cubic-bezier(.34,1.56,.64,1)'
+    }
+  );
+}
 
 function readExtensionConnectRequest() {
   const prefix = '#adsplus-extension-connect?';
@@ -62,13 +81,22 @@ function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [extensionConnect, setExtensionConnect] = useState(() => readExtensionConnectRequest() || { mode: false, status: 'idle' });
   const [extensionConnectRetry, setExtensionConnectRetry] = useState(0);
+  const mobileTabbarRef = useRef(null);
+  const mobileTabbarPillRef = useRef(null);
+  const previousMobileNavPositionRef = useRef(null);
 
   const notify = (message) => {
     setToast(message);
     window.setTimeout(() => setToast(''), 3600);
   };
   const navigate = (target) => {
-    window.history.pushState({}, '', '/');
+    if (target !== page) {
+      window.history.pushState(
+        { ...(window.history.state || {}), adsPlusPage: target },
+        '',
+        window.location.pathname + window.location.search
+      );
+    }
     setPage(target);
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -76,10 +104,104 @@ function App() {
   const refreshData = () => setRefreshKey((v) => v + 1);
 
   useEffect(() => {
-    const onPopState = () => setPage('home');
+    // Keep the selected page in each browser-history entry so Android/browser
+    // Back returns to the previous tab instead of always jumping Home.
+    window.history.replaceState(
+      { ...(window.history.state || {}), adsPlusPage: page },
+      '',
+      window.location.href
+    );
+    const onPopState = (event) => {
+      const previousPage = event.state?.adsPlusPage;
+      const knownPages = ['home', 'earnings', 'wallet', 'profile', 'help'];
+      setPage(knownPages.includes(previousPage) ? previousPage : 'home');
+      setMenuOpen(false);
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // One persistent pill travels between tabs and stretches briefly mid-flight.
+  // This also follows browser/Android Back because it is driven by page state.
+  useEffect(() => {
+    const nav = mobileTabbarRef.current;
+    const pill = mobileTabbarPillRef.current;
+    if (!nav || !pill) return;
+
+    const findActiveButton = () => [...nav.querySelectorAll('[data-mobile-nav-id]')]
+      .find((button) => button.dataset.mobileNavId === page);
+    const activeButton = findActiveButton();
+
+    if (!activeButton) {
+      pill.getAnimations?.().forEach((animation) => animation.cancel());
+      pill.style.opacity = '0';
+      previousMobileNavPositionRef.current = null;
+      return;
+    }
+
+    const navRect = nav.getBoundingClientRect();
+    const buttonRect = activeButton.getBoundingClientRect();
+    const target = {
+      page,
+      x: buttonRect.left - navRect.left - nav.clientLeft,
+      width: buttonRect.width
+    };
+    const previous = previousMobileNavPositionRef.current;
+    pill.style.opacity = '1';
+
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (previous && previous.page !== page && !reduceMotion && typeof pill.animate === 'function') {
+      const middleX = (previous.x + target.x) / 2;
+      const middleWidth = (previous.width + target.width) / 2;
+      try {
+        const animation = pill.animate([
+          { transform: `translateX(${previous.x}px) scaleX(1) scaleY(1)`, width: `${previous.width}px` },
+          { offset: 0.38, transform: `translateX(${middleX}px) scaleX(1.16) scaleY(.88)`, width: `${middleWidth}px` },
+          { offset: 0.72, transform: `translateX(${target.x}px) scaleX(.94) scaleY(1.06)`, width: `${target.width}px` },
+          { transform: `translateX(${target.x}px) scaleX(1) scaleY(1)`, width: `${target.width}px` }
+        ], {
+          duration: 560,
+          easing: 'cubic-bezier(.22, 1, .36, 1)',
+          fill: 'both'
+        });
+        animation.onfinish = () => {
+          pill.style.width = `${target.width}px`;
+          pill.style.transform = `translateX(${target.x}px)`;
+          animation.cancel();
+        };
+      } catch {
+        pill.style.width = `${target.width}px`;
+        pill.style.transform = `translateX(${target.x}px)`;
+      }
+    } else {
+      pill.style.width = `${target.width}px`;
+      pill.style.transform = `translateX(${target.x}px)`;
+    }
+
+    previousMobileNavPositionRef.current = target;
+
+    const syncPillToViewport = () => {
+      const resizedButton = findActiveButton();
+      if (!resizedButton) return;
+      const resizedNavRect = nav.getBoundingClientRect();
+      const resizedButtonRect = resizedButton.getBoundingClientRect();
+      const resizedTarget = {
+        page,
+        x: resizedButtonRect.left - resizedNavRect.left - nav.clientLeft,
+        width: resizedButtonRect.width
+      };
+      pill.getAnimations?.().forEach((item) => item.cancel());
+      pill.style.width = `${resizedTarget.width}px`;
+      pill.style.transform = `translateX(${resizedTarget.x}px)`;
+      previousMobileNavPositionRef.current = resizedTarget;
+    };
+    window.addEventListener('resize', syncPillToViewport);
+    window.addEventListener('orientationchange', syncPillToViewport);
+    return () => {
+      window.removeEventListener('resize', syncPillToViewport);
+      window.removeEventListener('orientationchange', syncPillToViewport);
+    };
+  }, [page]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -326,7 +448,30 @@ function App() {
       </main>
       
     </div>
-    <nav className="mobile-tabbar" aria-label="Mobile navigation">{NAV.map((item) => { const Icon = item.icon; return <button key={item.id} className={page === item.id ? 'current' : ''} onClick={() => navigate(item.id)}><Icon size={19} /><span>{item.label}</span></button>; })}</nav>
+    <nav ref={mobileTabbarRef} className="mobile-tabbar" aria-label="Mobile navigation">
+      <span ref={mobileTabbarPillRef} className="mobile-tabbar-indicator" aria-hidden="true" />
+      {NAV.map((item) => {
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            data-mobile-nav-id={item.id}
+            aria-current={page === item.id ? 'page' : undefined}
+            className={page === item.id ? 'current' : ''}
+            onClick={(event) => {
+              popTab(event.currentTarget);
+              navigate(item.id);
+            }}
+          >
+            <span className="mobile-tab-content" data-nav-content>
+              <Icon size={19} />
+              <span>{item.label}</span>
+            </span>
+          </button>
+        );
+      })}
+    </nav>
     <FeedbackWidget />
     {toast && <div className="toast" role="status"><CheckCircle2 size={17} />{toast}</div>}
   </div>;

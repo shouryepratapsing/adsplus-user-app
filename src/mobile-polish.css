@@ -1,0 +1,56 @@
+/* Android/WebView tap highlight: global reset for elements and pseudo-elements. */
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+}
+
+button,
+a[href],
+[role="button"],
+[role="switch"],
+[role="tab"],
+summary,
+label {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+  touch-action: manipulation;
+}
+
+/* Mobile navigation: keyboard focus remains visible; touch feedback targets content only. */
+.mobile-tabbar button,
+.mobile-tabbar a[href] {
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.mobile-tabbar button:focus-visible,
+.mobile-tabbar a[href]:focus-visible {
+  outline: 2px solid var(--brown);
+  outline-offset: 3px;
+}
+.theme-dark .mobile-tabbar button:focus-visible,
+.theme-dark .mobile-tabbar a[href]:focus-visible {
+  outline-color: #e8cbb3;
+}
+
+.mobile-tab-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  transform-origin: center;
+  will-change: transform;
+}
+.mobile-tab-content > span {
+  line-height: 1.2;
+}
+
+/* The content wrapper pops; the button and shared pill do not scale on press. */
+.mobile-tabbar button:active {
+  transform: none !important;
+  filter: none !important;
+}

@@ -164,26 +164,28 @@ function App() {
 
     previousMobileNavPositionRef.current = target;
 
-    // Keep the shared pill aligned after rotation or a viewport resize.
-    const resizeObserver = typeof ResizeObserver !== 'undefined'
-      ? new ResizeObserver(() => {
-          const resizedButton = findActiveButton();
-          if (!resizedButton) return;
-          const resizedNavRect = nav.getBoundingClientRect();
-          const resizedButtonRect = resizedButton.getBoundingClientRect();
-          const resizedTarget = {
-            page,
-            x: resizedButtonRect.left - resizedNavRect.left - nav.clientLeft,
-            width: resizedButtonRect.width
-          };
-          pill.getAnimations?.().forEach((item) => item.cancel());
-          pill.style.width = `${resizedTarget.width}px`;
-          pill.style.transform = `translateX(${resizedTarget.x}px)`;
-          previousMobileNavPositionRef.current = resizedTarget;
-        })
-      : null;
-    resizeObserver?.observe(nav);
-    return () => resizeObserver?.disconnect();
+    // Re-measure on viewport changes without interrupting normal tab animations.
+    const syncPillToViewport = () => {
+      const resizedButton = findActiveButton();
+      if (!resizedButton) return;
+      const resizedNavRect = nav.getBoundingClientRect();
+      const resizedButtonRect = resizedButton.getBoundingClientRect();
+      const resizedTarget = {
+        page,
+        x: resizedButtonRect.left - resizedNavRect.left - nav.clientLeft,
+        width: resizedButtonRect.width
+      };
+      pill.getAnimations?.().forEach((item) => item.cancel());
+      pill.style.width = `${resizedTarget.width}px`;
+      pill.style.transform = `translateX(${resizedTarget.x}px)`;
+      previousMobileNavPositionRef.current = resizedTarget;
+    };
+    window.addEventListener('resize', syncPillToViewport);
+    window.addEventListener('orientationchange', syncPillToViewport);
+    return () => {
+      window.removeEventListener('resize', syncPillToViewport);
+      window.removeEventListener('orientationchange', syncPillToViewport);
+    };
   }, [page]);
 
 

@@ -1,0 +1,34 @@
+name: One-time Ads+ APK artifact cleanup
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/cleanup-apk-artifacts.yml
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  delete-apk-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete stored Ads+ APK build artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifact_ids="$(gh api --paginate "/repos/$GH_REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.name == "AdsPlus-User-debug-APK") | .id')"
+          if [ -z "$artifact_ids" ]; then
+            echo "No Ads+ APK artifacts remain."
+            exit 0
+          fi
+          while IFS= read -r artifact_id; do
+            [ -n "$artifact_id" ] || continue
+            gh api --method DELETE "/repos/$GH_REPO/actions/artifacts/$artifact_id"
+            echo "Deleted APK artifact $artifact_id"
+          done <<< "$artifact_ids"

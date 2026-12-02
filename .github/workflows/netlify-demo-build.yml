@@ -1,0 +1,33 @@
+name: Ads+ isolated Netlify demo build
+
+on:
+  push:
+    branches:
+      - netlify-demo-floating-dock-20261202
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Verify demo isolation
+        run: node check-netlify-demo.mjs
+      - name: Build static site
+        run: npm run build
+      - name: Upload Netlify-ready dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: adsplus-netlify-demo-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 14

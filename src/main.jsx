@@ -643,7 +643,7 @@ function HelpPage({ notify }) { const [openFaq, setOpenFaq] = useState(0); const
   ['Will the extension share my account?', 'Use the same Ads+ account when connecting the browser extension.'],
 ]; return <><PageHeading title="Help centre" subtitle="Account setup, earnings and payouts." /><section className="help-hero"><div className="help-orb large"><Headphones size={25} /></div><div><p>Find answers about your account, earnings and payouts.</p></div><button className="secondary-button" onClick={() => notify('Support contact is not available yet.') }><MessageCircle size={15} /> Contact support</button></section><section className="section-card faq-card"><div className="section-header"><div><h2>Frequently asked questions</h2></div><CircleHelp size={19} /></div>{faqs.map(([q,a],i)=><div className={`faq-item ${openFaq===i?'faq-open':''}`} key={q}><button onClick={() => setOpenFaq(openFaq===i?-1:i)} aria-expanded={openFaq===i}><span>{q}</span><span className="faq-toggle">{openFaq===i?<X size={15}/>:<Plus size={15}/>}</span></button>{openFaq===i&&<p>{a}</p>}</div>)}</section><section className="section-card support-info-grid"><div><ShieldCheck size={19}/><strong>Safety first</strong><p>Never share a banking PIN, UPI PIN or password with support.</p></div></section></>; }
 
-const isAdvertiserRoute = window.location.pathname.replace(/\\/+$/, '') === '/advertiser';
+const isAdvertiserRoute = window.location.pathname.replace(/\/+$/, '') === '/advertiser';
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>{isAdvertiserRoute ? <AdvertiserPortal /> : <App />}</React.StrictMode>
 );

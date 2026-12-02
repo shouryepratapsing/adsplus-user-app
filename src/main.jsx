@@ -12,7 +12,22 @@ import './update.css';
 import './dark-mode.css';
 import './mobile-polish.css';
 import './demo-nav.css';
-import { formatDateTime, formatINRFromPaise } from './adsplus-api.js';
+function formatINRFromPaise(value) {
+  if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return '—';
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2
+  }).format(Number(value) / 100);
+}
+
+function formatDateTime(value) {
+  if (!value) return 'Date unavailable';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+  return new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  }).format(date);
+}
+
 
 
 const NAV = [

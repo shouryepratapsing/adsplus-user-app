@@ -1,0 +1,145 @@
+/* Floating elastic dock inspired by the supplied navigation reference.
+   Scoped to the mobile tab bar; desktop navigation and all page layouts stay unchanged. */
+@media (max-width: 640px) {
+  .mobile-tabbar {
+    left: 50%;
+    right: auto;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: min(460px, calc(100vw - 24px));
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px;
+    border: 1px solid rgba(74, 58, 43, .10);
+    border-radius: 34px;
+    background: rgba(255, 255, 255, .94);
+    box-shadow:
+      0 18px 42px -16px rgba(41, 37, 36, .20),
+      0 2px 5px rgba(41, 37, 36, .06),
+      inset 0 1px 1.5px rgba(255, 255, 255, .95);
+    backdrop-filter: blur(22px) saturate(1.25);
+    -webkit-backdrop-filter: blur(22px) saturate(1.25);
+  }
+
+  .mobile-tabbar-indicator {
+    top: 7px;
+    bottom: 7px;
+    border-radius: 25px;
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    box-shadow:
+      0 8px 24px -10px rgba(37, 99, 235, .42),
+      inset 0 1px 2px rgba(255, 255, 255, .42);
+    transition: box-shadow .4s ease;
+  }
+
+  .mobile-tabbar button {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 58px;
+    padding: 5px 7px;
+    border: 0;
+    border-radius: 25px;
+    color: #8c827a;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: -.15px;
+    transition: color .2s ease;
+  }
+
+  .mobile-tabbar button.current {
+    color: #fff;
+    background: transparent;
+  }
+
+  .mobile-tab-content {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    min-width: 0;
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  .mobile-tab-content > svg {
+    flex: 0 0 auto;
+    width: 21px;
+    height: 21px;
+    stroke-width: 2.15;
+    transition: transform .25s cubic-bezier(.34, 1.3, .64, 1);
+  }
+
+  .mobile-tab-content > span {
+    display: inline-block;
+    width: 0;
+    max-width: 0;
+    margin-left: 0;
+    overflow: hidden;
+    opacity: 0;
+    white-space: nowrap;
+    transform: translateY(4px);
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: -.2px;
+    transition:
+      opacity .2s ease,
+      max-width .42s cubic-bezier(.34, 1.3, .64, 1),
+      width .42s cubic-bezier(.34, 1.3, .64, 1),
+      margin-left .3s ease,
+      transform .3s ease,
+      letter-spacing .3s ease;
+  }
+
+  .mobile-tabbar button.current .mobile-tab-content > span {
+    width: auto;
+    max-width: 90px;
+    margin-left: 8px;
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: 0;
+  }
+
+  .mobile-tabbar button:active {
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .mobile-tabbar button:focus-visible {
+    outline: 2px solid var(--brown);
+    outline-offset: 3px;
+  }
+
+  .theme-dark .mobile-tabbar {
+    border-color: rgba(255, 255, 255, .11);
+    background: rgba(30, 28, 27, .94);
+    box-shadow:
+      0 18px 42px -16px rgba(0, 0, 0, .55),
+      0 2px 5px rgba(0, 0, 0, .25),
+      inset 0 1px 1.5px rgba(255, 255, 255, .09);
+  }
+
+  .theme-dark .mobile-tabbar button {
+    color: #b3aaa2;
+  }
+
+  .theme-dark .mobile-tabbar button.current {
+    color: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-tabbar-indicator,
+  .mobile-tab-content > svg,
+  .mobile-tab-content > span {
+    transition: none !important;
+  }
+}

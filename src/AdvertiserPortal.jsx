@@ -3,8 +3,7 @@ import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { ArrowLeft, ArrowUpRight, BadgeCheck, Building2, CalendarDays, CircleAlert, ExternalLink, LogOut, Plus, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
 import { auth, googleProvider } from './firebase.js';
 import './advertiser.css';
-
-const API_BASE = 'https://adsplus-api-staging.onrender.com';
+import { readApiConfig } from './adsplus-api.js';
 
 function money(paise) {
   try {
@@ -54,7 +53,10 @@ export default function AdvertiserPortal() {
 
   const request = useCallback(async (activeUser, path, options = {}) => {
     const token = await activeUser.getIdToken();
-    const response = await fetch(API_BASE + path, {
+    const { apiBaseUrl } = await readApiConfig();
+    const requestBase = String(apiBaseUrl || '').trim().replace(/\\/+$/, '');
+    if (!requestBase) throw new Error('Advertiser services are not configured for this deployment.');
+    const response = await fetch(requestBase + path, {
       method: options.method || 'GET',
       headers: {
         Authorization: 'Bearer ' + token,

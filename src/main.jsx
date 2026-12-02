@@ -26,6 +26,49 @@ const NAV = [
   { id: 'profile', label: 'Profile', icon: UserRound },
 ];
 
+// Android keeps a native Firebase session as well as the Firebase JS session.
+// Prefer the native SDK's freshly minted ID token for API calls, but ensure it
+// belongs to the same Firebase UID as the JS session used by the UI.
+let nativeIdTokenPromise = null;
+
+async function getFreshAdsPlusIdToken(user) {
+  if (Capacitor.isNativePlatform()) {
+    if (!nativeIdTokenPromise) {
+      nativeIdTokenPromise = (async () => {
+        const current = await FirebaseAuthentication.getCurrentUser();
+        const nativeUser = current?.user;
+        if (nativeUser?.uid && user?.uid && nativeUser.uid !== user.uid) {
+          throw Object.assign(
+            new Error('Android Firebase sessions do not match. Sign out and sign in again.'),
+            { code: 'adsplus/native-session-mismatch' }
+          );
+        }
+
+        const result = await FirebaseAuthentication.getIdToken({ forceRefresh: true });
+        if (result?.token) return result.token;
+        throw Object.assign(
+          new Error('Android Firebase did not return an ID token. Sign in again.'),
+          { code: 'adsplus/native-token-missing' }
+        );
+      })().finally(() => {
+        nativeIdTokenPromise = null;
+      });
+    }
+
+    try {
+      return await nativeIdTokenPromise;
+    } catch (error) {
+      if (error?.code === 'adsplus/native-session-mismatch') throw error;
+      console.warn('Ads+ native Firebase token refresh failed; falling back to JS Auth.', {
+        code: String(error?.code || 'unknown')
+      });
+    }
+  }
+
+  if (user) return user.getIdToken(true);
+  return getAccessToken();
+}
+
 function App() {
   const [page, setPage] = useState(() => window.location.pathname.startsWith('/admin') ? 'admin' : 'home');
   const [darkMode, setDarkMode] = useState(() => { try { return window.localStorage.getItem('adsplus.theme') === 'dark'; } catch { return false; } });
@@ -65,7 +108,7 @@ function App() {
       setAuthUser(user);
       if (user) {
         setLoginError('');
-        user.getIdToken(true).then((token) => {
+        getFreshAdsPlusIdToken(user).then((token) => {
           if (!active) return;
           setAccessToken(token);
           refreshData();
@@ -97,7 +140,7 @@ function App() {
     let active = true;
     getRedirectResult(auth).then(async (result) => {
       if (!active || !result?.user) return;
-      const token = await result.user.getIdToken(true);
+      const token = await getFreshAdsPlusIdToken(result.user);
       if (!active) return;
       setAuthUser(result.user);
       setAccessToken(token);
@@ -129,7 +172,7 @@ function App() {
         return;
       }
       try {
-        let token = authUser ? await authUser.getIdToken(true) : getAccessToken();
+        let token = authUser ? await getFreshAdsPlusIdToken(authUser) : getAccessToken();
         if (!token) {
           setDashboard(null);
           setBackendState({ status: 'signed_out', message: 'Sign in with Google to load Firebase-authenticated account earnings.' });
@@ -153,7 +196,7 @@ function App() {
           accountData = await loadAccount(token);
         } catch (error) {
           if (!authUser || error?.status !== 401) throw error;
-          token = await authUser.getIdToken(true);
+          token = await getFreshAdsPlusIdToken(authUser);
           setAccessToken(token);
           accountData = await loadAccount(token);
         }
@@ -226,7 +269,7 @@ function App() {
           return;
         }
       }
-      const token = await user.getIdToken(true);
+      const token = await getFreshAdsPlusIdToken(user);
       // Publish the completed Firebase session to React state immediately.
       // The auth-state listener remains the source of truth for refreshes.
       setAuthUser(user);
@@ -273,13 +316,13 @@ function App() {
     });
     let result;
     try {
-      let token = authUser ? await authUser.getIdToken(true) : getAccessToken();
+      let token = authUser ? await getFreshAdsPlusIdToken(authUser) : getAccessToken();
       if (authUser) setAccessToken(token);
       try {
         result = await payoutRequest(token);
       } catch (error) {
         if (!authUser || error?.status !== 401) throw error;
-        token = await authUser.getIdToken(true);
+        token = await getFreshAdsPlusIdToken(authUser);
         setAccessToken(token);
         result = await payoutRequest(token);
       }
@@ -421,6 +464,7 @@ function HomePage({ navigate, dashboard, backendState }) {
   const modes = dashboard?.services?.reward_modes || {};
   return <>
     <PageHeading eyebrow="YOUR ADS+ WORKSPACE" title="Welcome to Ads+." subtitle="Your earnings, rewards and wallet in one place." action={<span className="profile-status"><span className={`status-point ${connected ? 'status-point-on' : ''}`} /> {connected ? 'Account connected' : backendState.status === 'error' ? 'Temporarily unavailable' : backendState.status === 'checking' ? 'Loading account…' : 'Account not linked'}</span>} />
+    {backendState.status === 'error' && <p className="muted-copy" role="status">Account connection detail: {String(backendState.message || 'unknown error').replace(/\s+/g, ' ').slice(0, 120)}</p>}
     <div className="hero-grid">
       <section className="wallet-hero"><div className="wallet-hero-top"><span className="hero-kicker"><Wallet size={15} /> AVAILABLE BALANCE</span><Eye size={17} /></div><div className="hero-amount">{formatINRFromPaise(connected ? wallet.available_paise : undefined)}</div><div className="hero-under">{connected ? 'Available to withdraw' : 'Your balance will appear here'}</div><div className="hero-rule" /><div className="hero-bottom"><div><small>Total earned</small><strong>{formatINRFromPaise(connected ? wallet.total_earned_paise : undefined)}</strong></div><div><small>Pending rewards</small><strong>{formatINRFromPaise(connected ? wallet.pending_paise : undefined)}</strong></div><button className="hero-button" onClick={() => navigate('wallet')}>Wallet <ArrowUpRight size={16} /></button></div><div className="hero-glow hero-glow-one" /><div className="hero-glow hero-glow-two" /></section>
       <section className="daily-card card-surface"><div className="section-kicker"><span className="kicker-icon lavender-icon"><Sparkles size={16} /></span><span>YOUR ACTIVITY</span></div><div className="daily-stat"><strong>{countLabel(connected ? metrics.verified_events_today : undefined)}</strong></div><p className="muted-copy">Verified events today</p><div className="empty-state"><Activity size={22} /><strong>{connected ? 'Verified Ads+ activity' : 'No activity yet'}</strong><span>{connected ? 'Only eligible, verified rewards are included.' : 'Your verified reward activity will appear here when you start earning.'}</span></div><button className="subtle-link" onClick={() => navigate('earnings')}>View earnings <ArrowRight size={15} /></button></section>

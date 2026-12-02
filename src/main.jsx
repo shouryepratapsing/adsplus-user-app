@@ -31,6 +31,24 @@ const NAV = [
 // belongs to the same Firebase UID as the JS session used by the UI.
 let nativeIdTokenPromise = null;
 
+function popTab(button) {
+  if (!button || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const el = button.querySelector('[data-nav-content]') || button;
+  if (typeof el.animate !== 'function') return;
+  el.getAnimations?.().forEach((animation) => animation.cancel());
+  el.animate(
+    [
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.15)', offset: 0.4 },
+      { transform: 'scale(1)' }
+    ],
+    {
+      duration: 380,
+      easing: 'cubic-bezier(.34,1.56,.64,1)'
+    }
+  );
+}
+
 async function getFreshAdsPlusIdToken(user) {
   if (Capacitor.isNativePlatform()) {
     if (!nativeIdTokenPromise) {
@@ -490,10 +508,15 @@ function App() {
             data-mobile-nav-id={item.id}
             aria-current={page === item.id ? 'page' : undefined}
             className={page === item.id ? 'current' : ''}
-            onClick={() => navigate(item.id)}
+            onClick={(event) => {
+              popTab(event.currentTarget);
+              navigate(item.id);
+            }}
           >
-            <Icon size={19} />
-            <span>{item.label}</span>
+            <span className="mobile-tab-content" data-nav-content>
+              <Icon size={19} />
+              <span>{item.label}</span>
+            </span>
           </button>
         );
       })}

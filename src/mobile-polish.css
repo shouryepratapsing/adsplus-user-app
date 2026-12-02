@@ -419,12 +419,11 @@
 }
 
 
-/* Native-feeling press feedback: remove Android/WebView's blue tap flash. */
-html,
-body,
-#root,
-#root * {
-  -webkit-tap-highlight-color: transparent;
+/* Global Android/WebView tap-highlight reset (including pseudo-elements). */
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
 }
 
 button,
@@ -434,8 +433,41 @@ a[href],
 [role="tab"],
 summary,
 label {
-  -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
   touch-action: manipulation;
+}
+
+/* Mobile nav gets its own keyboard focus state and content-only tap feedback. */
+.mobile-tabbar button,
+.mobile-tabbar a[href] {
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.mobile-tabbar button:focus-visible,
+.mobile-tabbar a[href]:focus-visible {
+  outline: 2px solid var(--brown);
+  outline-offset: 3px;
+}
+.mobile-tab-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  transform-origin: center;
+  will-change: transform;
+}
+.mobile-tab-content > span {
+  line-height: 1.2;
+}
+/* The icon+label wrapper pops; the button and shared sliding pill stay still. */
+.mobile-tabbar button:active {
+  transform: none !important;
+  filter: none !important;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -449,7 +481,7 @@ label {
     transition: transform 180ms cubic-bezier(.2, .8, .2, 1), filter 180ms ease;
   }
 
-  button:not(:disabled):active,
+  button:not(:disabled):not(.mobile-tabbar button):active,
   a[href]:active,
   [role="button"]:not([aria-disabled="true"]):active,
   [role="switch"]:active,

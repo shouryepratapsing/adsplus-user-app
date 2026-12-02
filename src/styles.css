@@ -608,3 +608,29 @@ h1, h2, h3, p { margin-top: 0; }
 .owner-lock-card img{width:54px;height:54px;object-fit:contain}.owner-lock-card h1{margin:0;font-size:26px}.owner-lock-card p,.owner-lock-card small{margin:0;color:var(--muted,#7a7068);line-height:1.6}.owner-lock-card .google-signin-button{width:100%;justify-content:center}
 
 .sidebar-help-link{align-self:flex-start;display:flex;align-items:center;gap:8px;margin:12px 10px 6px;padding:9px 10px;border:0;border-radius:10px;color:var(--muted);background:transparent;font-size:12px;font-weight:700;cursor:pointer}.sidebar-help-link:hover{color:var(--brown);background:var(--brown-soft)}
+
+
+/* Help centre contact form */
+.support-contact-card { margin-top: 15px; }
+.support-contact-card .section-header { align-items: flex-start; }
+.support-contact-card .section-header p { margin: 6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.65; }
+.support-contact-form { display: grid; gap: 10px; }
+.support-contact-form label { color: var(--ink); font-size: 11px; font-weight: 800; }
+.support-contact-form textarea {
+  width: 100%;
+  min-height: 118px;
+  padding: 13px 14px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  outline: none;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.support-contact-form textarea:focus { border-color: var(--brown); box-shadow: 0 0 0 3px rgba(111,78,55,.09); }
+.support-contact-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.support-contact-actions span { color: var(--muted); font-size: 10px; }
+.support-contact-status { margin: 0; color: var(--brown); font-size: 11px; font-weight: 700; }

@@ -57,21 +57,21 @@ function StatCard({ label, value, change, icon: Icon, note }) {
 function PerformanceChart() {
   return <section className="panel chart-panel">
     <div className="panel-heading">
-      <div><h2>Performance overview</h2><p>Verified impressions · last 7 days</p></div>
-      <span className="chart-range">7 days</span>
+      <div><h2>Performance overview</h2><p>Simple performance graph · preview</p></div>
+      <span className="chart-range">Preview</span>
     </div>
     <div className="simple-chart">
-      <div className="chart-scale"><span>100</span><span>50</span><span>0</span></div>
-      <svg viewBox="0 0 640 170" preserveAspectRatio="none" role="img" aria-label="Verified impressions graph, currently zero">
+      <div className="chart-scale"><span></span><span></span><span></span></div>
+      <svg viewBox="0 0 640 170" preserveAspectRatio="none" role="img" aria-label="Illustrative up-and-down line graph preview, not live account data">
         <line className="chart-grid" x1="28" y1="24" x2="624" y2="24"/>
         <line className="chart-grid" x1="28" y1="82" x2="624" y2="82"/>
         <line className="chart-grid" x1="28" y1="142" x2="624" y2="142"/>
-        <polyline className="chart-line" points="28,142 127,142 226,142 325,142 424,142 523,142 624,142"/>
-        <circle className="chart-point" cx="624" cy="142" r="4"/>
+        <polyline className="chart-line" points="28,122 94,94 160,108 226,63 292,88 358,48 424,76 490,38 556,62 624,29"/>
+        <circle className="chart-point" cx="624" cy="29" r="4"/>
       </svg>
-      <div className="chart-days"><span>7 days ago</span><span>Today</span></div>
+      <div className="chart-days"><span>Recent</span><span>Latest</span></div>
     </div>
-    <p className="chart-note">No verified activity yet. The line will move when real campaign data is available.</p>
+    <p className="chart-note">Illustrative line preview only. No account analytics are being reported until sign-in is connected.</p>
   </section>;
 }
 

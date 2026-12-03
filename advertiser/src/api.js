@@ -1,0 +1,52 @@
+const API_BASE = (import.meta.env.VITE_ADSPLUS_API_URL || 'https://api.adsplusprof.me').replace(/\/+$/, '');
+
+async function request(path, options = {}) {
+  const headers = { Accept: 'application/json', ...(options.headers || {}) };
+  if (options.body) headers['Content-Type'] = 'application/json';
+  if (options.accessToken) headers.Authorization = 'Bearer ' + options.accessToken;
+
+  const response = await fetch(API_BASE + path, {
+    ...options,
+    headers,
+    body: options.body ? JSON.stringify(options.body) : undefined,
+    credentials: 'omit',
+    cache: 'no-store'
+  });
+  const payload = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(payload?.error || 'Ads+ service is unavailable.');
+    error.status = response.status;
+    throw error;
+  }
+  return payload;
+}
+
+export async function getAdvertiserPublicConfig() {
+  return request('/v1/advertiser/config');
+}
+
+// Authenticated operations are ready for the later login integration.
+// No token is created, stored or requested in this version.
+export async function getAdvertiserDashboard(accessToken) {
+  return request('/v1/advertiser/dashboard', { accessToken });
+}
+
+export async function getAdvertiserCampaigns(accessToken) {
+  return request('/v1/advertiser/campaigns', { accessToken });
+}
+
+export async function saveAdvertiserCampaign(accessToken, body) {
+  return request('/v1/advertiser/campaigns', { method: 'POST', accessToken, body });
+}
+
+export async function submitAdvertiserCampaign(accessToken, campaignId) {
+  return request('/v1/advertiser/campaigns/' + encodeURIComponent(campaignId) + '/submit', {
+    method: 'POST', accessToken, body: {}
+  });
+}
+
+export async function getAdvertiserWallet(accessToken) {
+  return request('/v1/advertiser/wallet', { accessToken });
+}
+
+export { API_BASE };

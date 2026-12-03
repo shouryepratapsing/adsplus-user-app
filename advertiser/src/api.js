@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_ADSPLUS_API_URL || 'https://api.adsplusprof.me').replace(/\/+$/, '');
+const API_BASE = (import.meta.env.VITE_ADSPLUS_API_URL || '').replace(/\/+$/, '');
 
 async function request(path, options = {}) {
   const headers = { Accept: 'application/json', ...(options.headers || {}) };
@@ -22,11 +22,16 @@ async function request(path, options = {}) {
 }
 
 export async function getAdvertiserPublicConfig() {
+  if (!API_BASE) return { ok: false, preview: true, payments_enabled: false, campaigns_enabled: false };
   return request('/v1/advertiser/config');
 }
 
 // Authenticated operations are ready for the later login integration.
 // No token is created, stored or requested in this version.
+export async function updateAdvertiserCampaign(accessToken, campaignId, body) {
+  return request('/v1/advertiser/campaigns/' + encodeURIComponent(campaignId), { method: 'PATCH', accessToken, body });
+}
+
 export async function getAdvertiserDashboard(accessToken) {
   return request('/v1/advertiser/dashboard', { accessToken });
 }

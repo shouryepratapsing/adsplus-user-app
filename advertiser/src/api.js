@@ -1,6 +1,7 @@
 const API_BASE = (import.meta.env.VITE_ADSPLUS_API_URL || '').replace(/\/+$/, '');
 
 async function request(path, options = {}) {
+  if (!API_BASE) throw new Error('Advertiser API is not configured for this preview workspace.');
   const headers = { Accept: 'application/json', ...(options.headers || {}) };
   if (options.body) headers['Content-Type'] = 'application/json';
   if (options.accessToken) headers.Authorization = 'Bearer ' + options.accessToken;
@@ -50,8 +51,24 @@ export async function submitAdvertiserCampaign(accessToken, campaignId) {
   });
 }
 
+export async function getAdvertiserAnalytics(accessToken) {
+  return request('/v1/advertiser/analytics', { accessToken });
+}
+
+export async function getAdvertiserTransactions(accessToken) {
+  return request('/v1/advertiser/transactions', { accessToken });
+}
+
+export async function createAdvertiserWalletTopup(accessToken, amountPaise, idempotencyKey) {
+  return request('/v1/advertiser/wallet/topup', { method: 'POST', accessToken, body: { amount_paise: String(amountPaise), idempotency_key: idempotencyKey } });
+}
+
 export async function getAdvertiserWallet(accessToken) {
   return request('/v1/advertiser/wallet', { accessToken });
+}
+
+export async function createAdvertiserProfile(accessToken, body) {
+  return request('/v1/advertiser/profile', { method: 'POST', accessToken, body });
 }
 
 export { API_BASE };

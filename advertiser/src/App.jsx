@@ -323,7 +323,7 @@ export default function App() {
     </aside>
     {menuOpen&&<button className="sidebar-scrim" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}/>}
     <main className="main-column">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={()=>setMenuOpen(true)}><Menu size={19}/></button><div className="breadcrumb"><span>Ads+ Studio</span><ChevronRight size={13}/><strong>{titleFor(page)}</strong></div></div><div className="topbar-actions"><span className={'api-indicator '+(apiState==='connected'?'connected':'')}><i/>{apiState==='connected'?'API connected':'Preview workspace'}</span><button className="icon-button notification-button" aria-label="Notifications"><Bell size={17}/><i/></button><button className="top-profile" onClick={()=>go('settings')}>N</button></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={()=>setMenuOpen(true)}><Menu size={19}/></button><div className="breadcrumb"><span>Ads+ Studio</span><ChevronRight size={13}/><strong>{titleFor(page)}</strong></div></div><div className="topbar-actions"><span className={'api-indicator '+(apiState==='connected'?'connected':'')}><i/>{apiState==='connected'?'Public API reachable':'Preview workspace'}</span><button className="icon-button notification-button" aria-label="Notifications"><Bell size={17}/><i/></button><button className="top-profile" onClick={()=>go('settings')}>N</button></div></header>
       <div className="page-content">{pageNode}</div>
       <footer className="app-footer"><span>Ads+ Studio © 2026</span><span>Preview workspace · No real spend</span><span>Made for advertisers</span></footer>
     </main>

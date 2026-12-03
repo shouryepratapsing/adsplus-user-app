@@ -107,11 +107,14 @@ function Transactions() {
   return <div className="page-stack"><div className="page-title-row"><div><div className="eyebrow">ACCOUNT ACTIVITY</div><h1>Transactions</h1><p>Only verified wallet ledger entries will be displayed.</p></div></div><section className="panel"><div className="empty-cell">No demo transactions. Live ledger will load from /v1/advertiser/transactions after sign-in.</div></section></div>;
 }
 
-function Audience() {
-  return <div className="page-stack"><div className="page-title-row"><div><div className="eyebrow">CAMPAIGN PREFERENCES</div><h1>Audience & placements</h1><p>See available network preferences before creating a campaign.</p></div></div>
-    <section className="panel audience-intro"><span className="audience-orb"><Globe2 size={20}/></span><div><h2>Reach people where they work with AI</h2><p>Ads+ supports sponsored link placements across its participating assistant surfaces. Availability depends on extension coverage, eligibility and live inventory.</p></div></section>
-    <div className="platform-cards">{[['ChatGPT','OpenAI','◎','live'],['Claude','Anthropic','✳','live'],['Gemini','Google','✦','live']].map(([name,company,mark,state])=><article className="platform-card" key={name}><span className={'platform-logo '+name.toLowerCase()}>{mark}</span><div><strong>{name}</strong><small>{company}</small></div><span className="platform-state">Network option</span><p>Sponsored text and link format. Real delivery remains subject to active inventory.</p></article>)}</div>
-    <section className="panel"><div className="panel-heading"><div><h2>Targeting options</h2><p>Preferences shown in the campaign builder</p></div></div><div className="targeting-grid"><div><Globe2 size={17}/><strong>Country / region</strong><span>Country-level preference</span></div><div><Languages size={17}/><strong>Language</strong><span>Language preference</span></div><div><Users size={17}/><strong>Audience category</strong><span>Interest category preference</span></div><div><Monitor size={17}/><strong>Device type</strong><span>Availability depends on device selectors</span></div></div><div className="hint-banner"><ShieldCheck size={17}/><span>Audience settings are preferences in this preview. We won't claim person-level targeting or platform-level delivery until matching selectors are connected to ad serving.</span></div></section>
+function Audience({ config }) {
+  const placements = config?.placements || {};
+  const targeting = config?.targeting || {};
+  const rows = [['ChatGPT','OpenAI','◎'],['Claude','Anthropic','✳'],['Gemini','Google','✦']];
+  return <div className="page-stack"><div className="page-title-row"><div><div className="eyebrow">CAMPAIGN PREFERENCES</div><h1>Audience & placements</h1><p>Availability and targeting capabilities from the Ads+ API.</p></div></div>
+    <section className="panel audience-intro"><span className="audience-orb"><Globe2 size={20}/></span><div><h2>Network configuration</h2><p>These statuses reflect current server-side placement flags, not guaranteed delivery inventory.</p></div></section>
+    <div className="platform-cards">{rows.map(([name,company,mark])=><article className="platform-card" key={name}><span className={'platform-logo '+name.toLowerCase()}>{mark}</span><div><strong>{name}</strong><small>{company}</small></div><span className="platform-state">{placements[name] ? 'Enabled' : 'Disabled'}</span><p>{placements[name] ? 'Placement flag is enabled in the API configuration.' : 'Placement flag is currently disabled in the API configuration.'}</p></article>)}</div>
+    <section className="panel"><div className="panel-heading"><div><h2>Targeting capabilities</h2><p>Current API configuration</p></div></div><div className="targeting-grid"><div><Globe2 size={17}/><strong>Country / region</strong><span>{targeting.country ? 'Supported' : 'Unavailable'}</span></div><div><Languages size={17}/><strong>Language</strong><span>{targeting.language ? 'Supported' : 'Unavailable'}</span></div><div><Users size={17}/><strong>Audience category</strong><span>{targeting.audience_category || 'Unavailable'}</span></div><div><Monitor size={17}/><strong>Device type</strong><span>{targeting.device ? 'Supported' : 'Unavailable'}</span></div></div><div className="hint-banner"><ShieldCheck size={17}/><span>Audience category is a preference only where the API says preference_only. No person-level targeting is implied.</span></div></section>
   </div>;
 }
 
@@ -156,7 +159,7 @@ export default function App() {
     if (page==='analytics') return <Analytics/>;
     if (page==='wallet') return <WalletPage go={go}/>;
     if (page==='transactions') return <Transactions/>;
-    if (page==='audience') return <Audience/>;
+    if (page==='audience') return <Audience config={config}/>;
     if (page==='settings') return <Settings/>;
     return <Help/>;
   }, [page,config,apiState]);

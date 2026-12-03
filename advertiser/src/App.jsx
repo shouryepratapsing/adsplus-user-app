@@ -23,7 +23,11 @@ const NAV = [
   { id: 'help', label: 'Help & support', icon: LifeBuoy, group: 'ACCOUNT' }
 ];
 
-function Brand() {function Brand() {
+const money = (value) => '₹' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Number(value || 0));
+const number = (value) => new Intl.NumberFormat('en-IN').format(Number(value || 0));
+const titleFor = (page) => NAV.find((item) => item.id === page)?.label || 'Overview';
+
+function Brand() {
   return <div className="brand-lockup">
     <span className="brand-mark">A<span>+</span></span>
     <span className="brand-name">Ads<span>+</span><small>STUDIO</small></span>

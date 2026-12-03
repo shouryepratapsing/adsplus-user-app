@@ -5,10 +5,15 @@ import { auth } from './firebase.js';
 import './admin.css';
 
 const TABS = [
-  ['dashboard','Dashboard'],['users','Users'],['campaigns','Campaigns'],['ads','Ads'],
+  ['dashboard','Dashboard'],['users','Users'],['advertisers','Advertisers'],
+  ['campaigns','Campaigns'],['campaign-reviews','Ad reviews'],['ads','Ads'],
+  ['advertiser-wallets','Advertiser wallets'],['advertiser-payments','Advertiser payments'],
   ['revenue','Revenue'],['earnings','Earnings'],['payouts','Payouts'],['audit-log','Audit log']
 ];
-const PATHS = { campaigns:'/v1/admin/campaigns', ads:'/v1/admin/ads', revenue:'/v1/admin/revenue',
+const PATHS = { advertisers:'/v1/admin/advertisers', campaigns:'/v1/admin/campaigns',
+  'campaign-reviews':'/v1/admin/campaign-reviews', ads:'/v1/admin/ads',
+  'advertiser-wallets':'/v1/admin/advertiser-wallets',
+  'advertiser-payments':'/v1/admin/advertiser-payments', revenue:'/v1/admin/revenue',
   earnings:'/v1/admin/earnings', payouts:'/v1/admin/payouts', 'audit-log':'/v1/admin/audit-log' };
 const PAISE_FIELDS = new Set(['amount_paise','rate_paise','budget_paise','spent_paise']);
 const MONEY_FIELDS = new Set(['revenue_total_milli_paise','platform_share_total_milli_paise',
@@ -115,6 +120,30 @@ export default function AdminPanel({ authUser }) {
     } catch(e){setError(e?.message||'Payout review failed.');}
   };
 
+  const advertiserAction=async advertiser=>{
+    const status=advertiser.status==='suspended'?'active':'suspended';
+    try {
+      await apiRequest('/v1/admin/advertisers/'+encodeURIComponent(advertiser.id),{
+        method:'PATCH',accessToken:token,body:{status}
+      });
+      setNotice(status==='suspended'?'Advertiser suspended.':'Advertiser reactivated.'); await load();
+    } catch(e){setError(e?.message||'Advertiser status update failed.');}
+  };
+  const campaignReviewAction=async (review,action)=>{
+    let note='';
+    if(action==='reject') {
+      note=window.prompt('Reason for rejecting this campaign:')||'';
+      if(!note.trim()) { setError('A rejection reason is required.'); return; }
+    }
+    try {
+      await apiRequest('/v1/admin/campaign-reviews/'+encodeURIComponent(review.id),{
+        method:'PATCH',accessToken:token,body:{action,...(note?{note:note.trim()}:{})}
+      });
+      setNotice(action==='approve'?'Campaign approved and queued for delivery.':'Campaign rejected; reserved balance will be released.');
+      await load();
+    } catch(e){setError(e?.message||'Campaign review failed.');}
+  };
+
   const columns=tab==='users'
     ? ['serial_number','user_id','email','firebase_uid','status','devices_active','ads_served','ads_viewed','clicks_total','earned_total_milli_paise','earned_pending_milli_paise','earned_rejected_milli_paise']
     : rows.length?Object.keys(rows[0]).filter(k=>!['before_data','after_data'].includes(k)).slice(0,12):[];
@@ -132,7 +161,7 @@ export default function AdminPanel({ authUser }) {
         ['Revenue',metrics?.revenue_total_milli_paise,Wallet],['Platform share',metrics?.platform_share_total_milli_paise,Wallet],
         ['Pending rewards',metrics?.rewards_pending_milli_paise,Wallet],['Pending payouts',metrics?.payouts_pending,Wallet]
       ].map(([label,value,Icon])=><article className="admin-metric" key={label}><Icon size={17}/><span>{label}</span><strong>{MONEY_FIELDS.has(label==='Revenue'?'revenue_total_milli_paise':label==='Platform share'?'platform_share_total_milli_paise':label==='Pending rewards'?'rewards_pending_milli_paise':'')?moneyMilli(value):value??'—'}</strong></article>)}</div>}
-      {tab!=='dashboard'&&<div className="admin-table-wrap"><table className="admin-table"><thead><tr>{columns.map(k=><th key={k}>{k.replaceAll('_',' ')}</th>)}{tab==='users'&&<th>Account action</th>}{(tab==='payouts'||tab==='earnings')&&<th>Review</th>}</tr></thead><tbody>{rows.map((row,i)=><tr key={row.user_id||row.id||i}>{columns.map(k=><td key={k}>{cell(k,row[k])}</td>)}{tab==='users'&&<td><button className="admin-action" onClick={()=>updateUser(row)} disabled={row.status==='deleted'||row.firebase_uid===auth.currentUser?.uid}>{row.status==='suspended'?'Unban':'Ban'}</button></td>}{tab==='earnings'&&<td className="admin-actions"><button onClick={()=>rewardAction(row,'approve')} disabled={row.status!=='pending'}>Approve</button><button onClick={()=>rewardAction(row,'reject')} disabled={row.status!=='pending'}>Reject</button></td>}{tab==='payouts'&&<td className="admin-actions"><button onClick={()=>payoutAction(row,'approve')} disabled={row.status!=='requested'}>Approve</button><button onClick={()=>payoutAction(row,'reject')} disabled={row.status!=='requested'}>Reject</button><button onClick={()=>payoutAction(row,'mark_paid')} disabled={row.status!=='approved'}>Mark paid</button></td>}</tr>)}</tbody></table>{!rows.length&&!busy&&<p className="admin-empty">No records returned for this section.</p>}</div>}
+      {tab!=='dashboard'&&<div className="admin-table-wrap"><table className="admin-table"><thead><tr>{columns.map(k=><th key={k}>{k.replaceAll('_',' ')}</th>)}{tab==='users'&&<th>Account action</th>}{(tab==='payouts'||tab==='earnings'||tab==='campaign-reviews'||tab==='advertisers')&&<th>Actions</th>}</tr></thead><tbody>{rows.map((row,i)=><tr key={row.user_id||row.id||i}>{columns.map(k=><td key={k}>{cell(k,row[k])}</td>)}{tab==='users'&&<td><button className="admin-action" onClick={()=>updateUser(row)} disabled={row.status==='deleted'||row.firebase_uid===auth.currentUser?.uid}>{row.status==='suspended'?'Unban':'Ban'}</button></td>}{tab==='earnings'&&<td className="admin-actions"><button onClick={()=>rewardAction(row,'approve')} disabled={row.status!=='pending'}>Approve</button><button onClick={()=>rewardAction(row,'reject')} disabled={row.status!=='pending'}>Reject</button></td>}{tab==='payouts'&&<td className="admin-actions"><button onClick={()=>payoutAction(row,'approve')} disabled={row.status!=='requested'}>Approve</button><button onClick={()=>payoutAction(row,'reject')} disabled={row.status!=='requested'}>Reject</button><button onClick={()=>payoutAction(row,'mark_paid')} disabled={row.status!=='approved'}>Mark paid</button></td>}{tab==='advertisers'&&<td><button className="admin-action" onClick={()=>advertiserAction(row)}>{row.status==='suspended'?'Reactivate':'Suspend'}</button></td>}{tab==='campaign-reviews'&&<td className="admin-actions"><button onClick={()=>campaignReviewAction(row,'approve')} disabled={row.status!=='pending'}>Approve</button><button onClick={()=>campaignReviewAction(row,'reject')} disabled={row.status!=='pending'}>Reject</button></td>}</tr>)}</tbody></table>{!rows.length&&!busy&&<p className="admin-empty">No records returned for this section.</p>}</div>}
     </>}
   </section>;
 }

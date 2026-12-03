@@ -29,7 +29,7 @@ const titleFor = (page) => NAV.find((item) => item.id === page)?.label || 'Overv
 
 function Brand() {
   return <div className="brand-lockup">
-    <span className="brand-mark">A<span>+</span></span>
+    <img className="brand-logo" src="/adsplus-logo.svg" alt="Ads+ logo"/>
     <span className="brand-name">Ads<span>+</span><small>STUDIO</small></span>
   </div>;
 }
@@ -54,6 +54,27 @@ function StatCard({ label, value, change, icon: Icon, note }) {
   </article>;
 }
 
+function PerformanceChart() {
+  return <section className="panel chart-panel">
+    <div className="panel-heading">
+      <div><h2>Performance overview</h2><p>Verified impressions · last 7 days</p></div>
+      <span className="chart-range">7 days</span>
+    </div>
+    <div className="simple-chart">
+      <div className="chart-scale"><span>100</span><span>50</span><span>0</span></div>
+      <svg viewBox="0 0 640 170" preserveAspectRatio="none" role="img" aria-label="Verified impressions graph, currently zero">
+        <line className="chart-grid" x1="28" y1="24" x2="624" y2="24"/>
+        <line className="chart-grid" x1="28" y1="82" x2="624" y2="82"/>
+        <line className="chart-grid" x1="28" y1="142" x2="624" y2="142"/>
+        <polyline className="chart-line" points="28,142 127,142 226,142 325,142 424,142 523,142 624,142"/>
+        <circle className="chart-point" cx="624" cy="142" r="4"/>
+      </svg>
+      <div className="chart-days"><span>7 days ago</span><span>Today</span></div>
+    </div>
+    <p className="chart-note">No verified activity yet. The line will move when real campaign data is available.</p>
+  </section>;
+}
+
 function Overview({ config, apiState, go }) {
   const placements = config?.placements || {};
   const placementRows = ['ChatGPT','Claude','Gemini'];
@@ -61,11 +82,12 @@ function Overview({ config, apiState, go }) {
     <div className="welcome-row"><div><div className="eyebrow">ADVERTISER WORKSPACE</div><h1>Welcome to Ads+ Studio <span>✦</span></h1><p>Live platform configuration from Ads+ API.</p></div><Button icon={Plus} onClick={() => go('create')}>Create campaign</Button></div>
     <div className="demo-notice"><span className="notice-icon"><ShieldCheck size={16}/></span><div><strong>{apiState === 'connected' ? 'Connected to Ads+ API' : 'API connection unavailable'}</strong><p>{apiState === 'connected' ? 'Platform settings below are fetched from the staging API. Account data appears after advertiser sign-in is added.' : 'Could not load live platform configuration. Check the API service and try refreshing.'}</p></div><span className="notice-tag">{apiState === 'connected' ? 'LIVE CONFIG' : 'OFFLINE'}</span></div>
     <div className="stats-grid">
-      <StatCard label="Campaigns" value="—" note="Sign-in required" icon={Megaphone}/>
-      <StatCard label="Verified impressions" value="—" note="Live account data unavailable" icon={Eye}/>
-      <StatCard label="Total spend" value="—" note="Live account data unavailable" icon={Wallet}/>
-      <StatCard label="Wallet balance" value="—" note="Sign-in required" icon={CreditCard}/>
+      <StatCard label="Campaigns" value="0" note="Account sign-in pending" icon={Megaphone}/>
+      <StatCard label="Verified impressions" value="0" note="No account activity loaded" icon={Eye}/>
+      <StatCard label="Total spend" value="₹0" note="Account sign-in pending" icon={Wallet}/>
+      <StatCard label="Wallet balance" value="₹0" note="Account sign-in pending" icon={CreditCard}/>
     </div>
+    <PerformanceChart/>
     <div className="content-grid">
       <section className="panel performance-panel"><div className="panel-heading"><div><h2>Network availability</h2><p>Placement flags returned by the API</p></div></div>
         <div className="platform-performance">{placementRows.map(name => <div className="platform-performance-row" key={name}><span>{name}</span><div className="progress-track"><i style={{width: placements[name] ? '100%' : '0%'}}/></div><strong>{placements[name] ? 'Enabled' : 'Disabled'}</strong></div>)}</div>
@@ -88,7 +110,16 @@ function CampaignTable({ campaigns, compact = false }) {
 }
 
 function Campaigns({ go }) {
-  return <div className="page-stack"><div className="page-title-row"><div><div className="eyebrow">YOUR ADVERTISING</div><h1>Campaigns</h1><p>Your real campaigns will appear here after advertiser sign-in.</p></div><Button icon={Plus} onClick={() => go('create')}>New campaign</Button></div><section className="panel"><div className="empty-cell">No demo campaigns are shown. Connect an advertiser account to load campaigns from the API.</div></section></div>;
+  return <div className="page-stack">
+    <div className="page-title-row"><div><div className="eyebrow">YOUR ADVERTISING</div><h1>Campaigns</h1><p>Your campaign records will load after advertiser sign-in.</p></div><Button icon={Plus} onClick={() => go('create')}>New campaign</Button></div>
+    <div className="stats-grid">
+      <StatCard label="Total campaigns" value="0" note="No account records loaded" icon={Megaphone}/>
+      <StatCard label="Active campaigns" value="0" note="No account records loaded" icon={Activity}/>
+      <StatCard label="Total budget" value="₹0" note="Account sign-in pending" icon={Wallet}/>
+      <StatCard label="Total spend" value="₹0" note="Account sign-in pending" icon={CircleDollarSign}/>
+    </div>
+    <section className="panel"><div className="empty-cell">No campaigns to show yet. Connect an advertiser account to load real campaign records.</div></section>
+  </div>;
 }
 
 function CreateCampaign({ onCancel }) {
@@ -96,15 +127,39 @@ function CreateCampaign({ onCancel }) {
 }
 
 function Analytics() {
-  return <div className="page-stack"><div className="page-title-row"><div><div className="eyebrow">MEASURE WHAT MATTERS</div><h1>Analytics</h1><p>Verified impression and spend reports are account-specific.</p></div></div><section className="panel"><div className="empty-cell">No sample charts or invented metrics. Live analytics will load from /v1/advertiser/analytics after sign-in.</div></section></div>;
+  return <div className="page-stack">
+    <div className="page-title-row"><div><div className="eyebrow">MEASURE WHAT MATTERS</div><h1>Analytics</h1><p>Live metrics will appear here when the advertiser account is connected.</p></div></div>
+    <div className="stats-grid">
+      <StatCard label="Verified impressions" value="0" note="No account data loaded" icon={Eye}/>
+      <StatCard label="Clicks" value="0" note="No account data loaded" icon={MousePointerClick}/>
+      <StatCard label="Total spend" value="₹0" note="Account sign-in pending" icon={Wallet}/>
+    </div>
+    <PerformanceChart/>
+  </div>;
 }
 
 function WalletPage({ go }) {
-  return <div className="page-stack"><div className="page-title-row"><div><div className="eyebrow">BILLING CENTER</div><h1>Billing & wallet</h1><p>Your actual wallet ledger is private to your advertiser account.</p></div><Button variant="outline" icon={ArrowRight} onClick={() => go('transactions')}>Transactions</Button></div><section className="panel"><div className="empty-cell">Wallet balance is not shown until an authenticated API request is available. Payment top-up remains disabled until Razorpay test credentials are configured.</div></section></div>;
+  return <div className="page-stack">
+    <div className="page-title-row"><div><div className="eyebrow">BILLING CENTER</div><h1>Billing & wallet</h1><p>Wallet records are private to your advertiser account.</p></div><Button variant="outline" icon={ArrowRight} onClick={() => go('transactions')}>Transactions</Button></div>
+    <div className="stats-grid">
+      <StatCard label="Wallet balance" value="₹0" note="Shown as zero until account data loads" icon={Wallet}/>
+      <StatCard label="Reserved budget" value="₹0" note="Account sign-in pending" icon={CreditCard}/>
+      <StatCard label="Payment orders" value="0" note="No account records loaded" icon={ReceiptText}/>
+    </div>
+    <section className="panel"><div className="panel-heading"><div><h2>Wallet status</h2><p>Live ledger requires advertiser authentication.</p></div></div><div className="empty-cell">No wallet transactions loaded. Payment top-up stays unavailable until sign-in and Razorpay configuration are complete.</div></section>
+  </div>;
 }
 
 function Transactions() {
-  return <div className="page-stack"><div className="page-title-row"><div><div className="eyebrow">ACCOUNT ACTIVITY</div><h1>Transactions</h1><p>Only verified wallet ledger entries will be displayed.</p></div></div><section className="panel"><div className="empty-cell">No demo transactions. Live ledger will load from /v1/advertiser/transactions after sign-in.</div></section></div>;
+  return <div className="page-stack">
+    <div className="page-title-row"><div><div className="eyebrow">ACCOUNT ACTIVITY</div><h1>Transactions</h1><p>Only verified wallet ledger entries are shown.</p></div></div>
+    <div className="stats-grid">
+      <StatCard label="Transactions" value="0" note="No account records loaded" icon={ReceiptText}/>
+      <StatCard label="Credits" value="₹0" note="Account sign-in pending" icon={ArrowDownLeft}/>
+      <StatCard label="Debits" value="₹0" note="Account sign-in pending" icon={ArrowUpRight}/>
+    </div>
+    <section className="panel"><div className="empty-cell">No transactions to show. Connect an advertiser account to load the live wallet ledger.</div></section>
+  </div>;
 }
 
 function Audience({ config }) {
@@ -167,7 +222,7 @@ export default function App() {
   return <div className="studio-shell">
     <aside className={'sidebar '+(menuOpen?'open':'')}>
       <div className="sidebar-top"><Brand/><button className="sidebar-close" onClick={()=>setMenuOpen(false)}><X size={18}/></button></div>
-      <div className="workspace-switch"><span className="workspace-avatar">A+</span><span><strong>Advertiser workspace</strong><small>Ads+ Studio</small></span><ChevronDown size={14}/></div>
+      <div className="workspace-switch"><img className="workspace-logo" src="/adsplus-logo.svg" alt=""/><span><strong>Advertiser workspace</strong><small>Ads+ Studio</small></span><ChevronDown size={14}/></div>
       {groups.map((group)=><div className="nav-group" key={group}><span className="nav-caption">{group}</span>{NAV.filter((n)=>n.group===group).map((item)=>{const Icon=item.icon;return <button key={item.id} className={'nav-item '+(page===item.id?'selected ':'')+(item.strong?'nav-create':'')} onClick={()=>go(item.id)}><Icon size={17}/><span>{item.label}</span>{item.strong&&<span className="nav-plus"><Plus size={12}/></span>}</button>;})}</div>)}
       <div className="sidebar-bottom"><div className="sidebar-help"><span><LifeBuoy size={16}/></span><strong>Need help?</strong><p>Find answers to campaign and billing questions.</p><button onClick={()=>go('help')}>Visit help center <ArrowRight size={13}/></button></div><div className="sidebar-profile"><span className="profile-avatar">A+</span><span><strong>Advertiser</strong><small>Sign-in pending</small></span><MoreHorizontal size={17}/></div></div>
     </aside>

@@ -6,7 +6,7 @@ import {
   ChevronRight, CircleAlert, CircleHelp, Clock3, CreditCard, Eye,
   Gift, Headphones, Home, LayoutDashboard, Link2, LockKeyhole, LogOut,
   Menu, MessageCircle, PlayCircle, Plus, Settings2, ShieldCheck, Sparkles,
-  Wallet, X, Zap, UserRound, ChartNoAxesCombined, Mail, Globe2, Smartphone
+  Wallet, X, Zap, UserRound, ChartNoAxesCombined, Mail, Globe2, Smartphone, Copy
 } from 'lucide-react';
 import './styles.css';
 import './update.css';
@@ -677,4 +677,34 @@ function HelpPage({ notify }) { const [openFaq, setOpenFaq] = useState(0); const
   ['How will creator codes work?', 'Creator code availability and attribution are shown when the feature is active on your account.'],
 ]; return <><PageHeading eyebrow="ADS+ SUPPORT" title="Help centre" subtitle="Clear information about account setup, rewards and withdrawals." /><section className="help-hero"><div className="help-orb large"><Headphones size={25} /></div><div><div className="eyebrow">ADS+ SUPPORT</div><h2>We’ll keep it clear.</h2><p>Help with rewards, wallet and account settings.</p></div><button className="secondary-button" onClick={() => notify('Support inbox needs to be configured.') }><MessageCircle size={15} /> Contact support</button></section><section className="section-card faq-card"><div className="section-header"><div><h2>Frequently asked questions</h2><p>Tap a question to read the answer.</p></div><CircleHelp size={19} /></div>{faqs.map(([q,a],i)=><div className={`faq-item ${openFaq===i?'faq-open':''}`} key={q}><button onClick={() => setOpenFaq(openFaq===i?-1:i)} aria-expanded={openFaq===i}><span>{q}</span><span className="faq-toggle">{openFaq===i?<X size={15}/>:<Plus size={15}/>}</span></button>{openFaq===i&&<p>{a}</p>}</div>)}</section><section className="section-card support-info-grid"><div><ShieldCheck size={19}/><strong>Safety first</strong><p>Never share a banking PIN, UPI PIN or password with support.</p></div><div><Smartphone size={19}/><strong>Built for mobile</strong><p>The interface adapts to small screens and desktop layouts.</p></div><div><CircleAlert size={19}/><strong>Setup status</strong><p>Check your account status and try again if a feature is unavailable.</p></div></section></>; }
 
-createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);
+
+function FeedbackWidget() {
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState('');
+  const copyFeedback = async () => {
+    const clean = message.trim();
+    if (!clean) return;
+    try {
+      await navigator.clipboard.writeText(clean);
+      setStatus('Copied. Paste your message into a support email.');
+    } catch {
+      setStatus('Clipboard unavailable. Select and copy your message manually.');
+    }
+  };
+  return <div className="ads-feedback-root">
+    {open && <section className="ads-feedback-popover" role="dialog" aria-modal="false" aria-labelledby="ads-feedback-title">
+      <header><span><MessageCircle size={16}/></span><strong id="ads-feedback-title">Send feedback</strong><button type="button" onClick={()=>{setOpen(false);setStatus('');}} aria-label="Close feedback"><X size={16}/></button></header>
+      <label htmlFor="ads-feedback-message">Your message</label>
+      <textarea id="ads-feedback-message" value={message} onChange={event=>{setMessage(event.target.value);setStatus('');}} maxLength={2000} placeholder="Write your feedback…" rows={3}/>
+      <button className="ads-feedback-copy" type="button" onClick={copyFeedback} disabled={!message.trim()}><Copy size={14}/> Copy feedback</button>
+      {status && <p className="ads-feedback-status" role="status">{status}</p>}
+      <small>Your message is not sent automatically.</small>
+    </section>}
+    <button type="button" className="ads-feedback-launcher" aria-label={open?'Close feedback':'Open feedback'} aria-expanded={open} onClick={()=>{setOpen(value=>!value);setStatus('');}}>
+      {open?<X size={17}/>:<MessageCircle size={17}/>}<span>Feedback</span>
+    </button>
+  </div>;
+}
+
+createRoot(document.getElementById('root')).render(<React.StrictMode><App /><FeedbackWidget /></React.StrictMode>);

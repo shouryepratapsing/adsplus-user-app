@@ -138,3 +138,10 @@
   .floating-feedback{min-height:39px;padding:0 13px;font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.feedback-panel{animation:none}}
+
+.feedback-panel{margin:0;text-align:left}
+.feedback-submit-status{margin:8px 1px 0;font-size:10px;line-height:1.45}
+.feedback-submit-status.success{color:#50734f}
+.feedback-submit-status.error{color:#b24c42}
+:root[data-theme="dark"] .feedback-submit-status.success{color:#9fc795}
+:root[data-theme="dark"] .feedback-submit-status.error{color:#f09a90}

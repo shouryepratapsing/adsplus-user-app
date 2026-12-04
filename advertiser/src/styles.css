@@ -84,3 +84,57 @@
  .profile-section{padding:16px}.connection-row{gap:9px;padding:13px 0}.connection-icon{width:40px;height:40px}.connection-copy strong{font-size:10px}.connection-copy small{font-size:8px}.connection-status{padding:6px 7px;font-size:7px}
  .profile-safety-card{padding:15px;gap:10px;flex-wrap:wrap}.profile-safety-card>div{flex:1 1 calc(100% - 55px)}.profile-safety-card>button{margin-left:53px}.floating-feedback{right:15px;bottom:88px;min-height:43px;padding:0 15px;font-size:11px}.feedback-backdrop{padding:12px}.feedback-panel{padding:21px}
 }
+
+
+/* Compact feedback popover — docked above the floating launcher */
+.feedback-widget-root{
+  position:fixed;
+  right:16px;
+  bottom:22px;
+  z-index:45;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:9px;
+  pointer-events:none;
+}
+.feedback-widget-root>*{pointer-events:auto}
+.feedback-panel{
+  width:min(310px,calc(100vw - 26px));
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:16px;
+  background:var(--surface);
+  color:var(--ink);
+  box-shadow:0 12px 34px rgba(28,22,17,.18);
+  animation:feedback-pop-in .18s ease-out both;
+}
+.feedback-panel-heading{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.feedback-panel-heading strong{flex:1;color:var(--ink);font:800 13px Manrope}
+.feedback-panel .feedback-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:var(--brown);background:var(--brown-soft)}
+.feedback-panel .feedback-close{position:static;display:grid;place-items:center;width:27px;height:27px;border:0;border-radius:8px;color:var(--muted);background:var(--brown-soft)}
+.feedback-panel textarea{display:block;width:100%;min-height:76px;max-height:24vh;resize:vertical;padding:10px;border:1px solid var(--border);border-radius:10px;color:var(--ink);background:var(--surface);font:11px 'DM Sans';line-height:1.5;outline:0}
+.feedback-panel textarea:focus{border-color:#a78c75;box-shadow:0 0 0 3px rgba(111,78,55,.09)}
+.feedback-panel .feedback-actions{display:flex;justify-content:flex-end;margin-top:8px}
+.feedback-panel .button{min-height:34px;padding:0 12px;border-radius:9px;font-size:10px}
+.feedback-panel>small{display:block;margin-top:7px;color:var(--muted);font-size:9px;line-height:1.4}
+.floating-feedback{
+  position:static;
+  min-height:41px;
+  padding:0 14px;
+  border:0;
+  border-radius:24px;
+  box-shadow:0 6px 19px rgba(45,31,22,.2);
+  font-size:11px;
+}
+@keyframes feedback-pop-in{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+:root[data-theme="dark"] .feedback-panel{border-color:var(--border);background:var(--surface);color:var(--ink)}
+:root[data-theme="dark"] .feedback-panel textarea{border-color:var(--border);background:#1d1a18;color:var(--ink)}
+:root[data-theme="dark"] .feedback-panel .feedback-close,:root[data-theme="dark"] .feedback-panel .feedback-icon{background:#40364a;color:#d6c8e4}
+@media(max-width:680px){
+  .feedback-widget-root{right:12px;bottom:calc(82px + env(safe-area-inset-bottom));gap:8px}
+  .feedback-panel{width:min(300px,calc(100vw - 22px));padding:11px;border-radius:14px}
+  .feedback-panel textarea{min-height:70px}
+  .floating-feedback{min-height:39px;padding:0 13px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.feedback-panel{animation:none}}

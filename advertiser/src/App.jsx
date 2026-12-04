@@ -227,10 +227,12 @@ function FeedbackPanel({ value, onChange, onClose }) {
     try { await navigator.clipboard.writeText(value.trim()); window.alert('Feedback copied. You can share it with the Ads+ team.'); }
     catch { window.alert('Please select and copy your feedback manually.'); }
   };
-  return <div className="feedback-backdrop" onClick={onClose}><section className="feedback-panel" role="dialog" aria-modal="true" aria-labelledby="feedback-title" onClick={event=>event.stopPropagation()}>
-    <button className="feedback-close" onClick={onClose} aria-label="Close feedback"><X size={18}/></button><span className="feedback-icon"><MessageCircle size={21}/></span><h2 id="feedback-title">Share feedback</h2><p>Tell us what is working or what we should improve in Ads+ Studio.</p>
-    <textarea value={value} onChange={event=>onChange(event.target.value)} placeholder="Write your feedback…" rows={5}/><div className="feedback-actions"><button className="button outline" onClick={onClose}>Cancel</button><button className="button primary" onClick={copyFeedback} disabled={!value.trim()}><Copy size={15}/> Copy feedback</button></div><small>Your feedback is not sent automatically.</small>
-  </section></div>;
+  return <section className="feedback-panel" role="dialog" aria-modal="false" aria-labelledby="feedback-title">
+    <div className="feedback-panel-heading"><span className="feedback-icon"><MessageCircle size={17}/></span><strong id="feedback-title">Send feedback</strong><button className="feedback-close" onClick={onClose} aria-label="Close feedback"><X size={16}/></button></div>
+    <textarea aria-label="Your message" value={value} onChange={event=>onChange(event.target.value)} placeholder="Write your feedback…" rows={3}/>
+    <div className="feedback-actions"><button className="button primary" onClick={copyFeedback} disabled={!value.trim()}><Copy size={14}/> Copy</button></div>
+    <small>Your feedback is not sent automatically.</small>
+  </section>;
 }
 
 export default function App() {
@@ -369,8 +371,10 @@ export default function App() {
       <div className="page-content">{pageNode}</div>
       <footer className="app-footer"><span>Ads+ Studio © 2026</span><span>One place to manage your advertising</span><span>Made for advertisers</span></footer>
     </main>
-    <button className="floating-feedback" onClick={()=>setFeedbackOpen(true)}><MessageCircle size={19}/> Feedback</button>
-    {feedbackOpen && <FeedbackPanel value={feedbackText} onChange={setFeedbackText} onClose={()=>setFeedbackOpen(false)}/>}
+    <div className="feedback-widget-root">
+      {feedbackOpen && <FeedbackPanel value={feedbackText} onChange={setFeedbackText} onClose={()=>setFeedbackOpen(false)}/>}
+      <button className="floating-feedback" onClick={()=>setFeedbackOpen(value=>!value)} aria-expanded={feedbackOpen}>{feedbackOpen?<X size={17}/>:<MessageCircle size={17}/>} Feedback</button>
+    </div>
     <nav ref={mobileNavRef} className="mobile-nav" aria-label="Mobile navigation">
       <span ref={mobileNavIndicatorRef} className="mobile-nav-indicator" aria-hidden="true"/>
       {MOBILE_NAV.map((item) => {

@@ -521,6 +521,7 @@ function App() {
         );
       })}
     </nav>
+    <FeedbackWidget />
     {toast && <div className="toast" role="status"><CheckCircle2 size={17} />{toast}</div>}
   </div>;
 }
@@ -707,4 +708,4 @@ function FeedbackWidget() {
   </div>;
 }
 
-createRoot(document.getElementById('root')).render(<React.StrictMode><App /><FeedbackWidget /></React.StrictMode>);
+createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);

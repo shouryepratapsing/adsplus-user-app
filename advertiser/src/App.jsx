@@ -7,7 +7,7 @@ import {
   MoreHorizontal, Pause, Play, Plus, Search, Settings2, ShieldCheck,
   Smartphone, Sparkles, Wallet, X, Zap, ChartNoAxesCombined, Megaphone,
   MousePointerClick, TrendingUp, Users, Building2, Link2, CircleDollarSign,
-  ReceiptText, Send, Languages, Target, PanelLeftClose
+  ReceiptText, Send, Languages, Target, PanelLeftClose, Moon, RefreshCw, UserRound, Mail, LockKeyhole, SlidersHorizontal
 } from 'lucide-react';
 import { getAdvertiserPublicConfig } from './api.js';
 import DevOnly from './components/DevOnly.jsx';
@@ -22,14 +22,16 @@ const NAV = [
   { id: 'wallet', label: 'Billing & wallet', icon: Wallet, group: 'BILLING' },
   { id: 'transactions', label: 'Transactions', icon: ReceiptText, group: 'BILLING' },
   { id: 'settings', label: 'Settings', icon: Settings2, group: 'ACCOUNT' },
-  { id: 'help', label: 'Help & support', icon: LifeBuoy, group: 'ACCOUNT' }
+  { id: 'help', label: 'Help & support', icon: LifeBuoy, group: 'ACCOUNT' },
+  { id: 'profile', label: 'Profile', icon: UserRound, group: 'ACCOUNT' }
 ];
 
 const MOBILE_NAV = [
   { id: 'overview', label: 'Home', icon: Home },
   { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
   { id: 'analytics', label: 'Analytics', icon: ChartNoAxesCombined },
-  { id: 'wallet', label: 'Wallet', icon: Wallet }
+  { id: 'wallet', label: 'Wallet', icon: Wallet },
+  { id: 'profile', label: 'Profile', icon: UserRound }
 ];
 
 const money = (value) => '₹' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -203,12 +205,43 @@ function Help() {
   return <div className="page-stack"><div className="page-title-row"><div><div className="eyebrow">WE'RE HERE TO HELP</div><h1>Help & support</h1><p>Answers to common advertising and billing questions.</p></div></div><section className="panel faq-panel"><div className="faq-title"><span className="settings-icon"><CircleHelp size={19}/></span><div><h2>Frequently asked questions</h2><p>Product and billing information.</p></div></div>{faqs.map(([q,a],i)=><div className="faq-item" key={q}><button onClick={()=>setOpen(open===i?-1:i)}><strong>{q}</strong><ChevronDown className={open===i?'rotated':''} size={17}/></button>{open===i&&<p>{a}</p>}</div>)}</section></div>;
 }
 
+
+function ProfilePage({ config, apiState, onRefresh, onHelp }) {
+  return <div className="page-stack profile-page">
+    <div className="page-title-row"><div><div className="eyebrow">ACCOUNT SETTINGS</div><h1>Profile & settings</h1><p>Manage your advertiser workspace and account preferences.</p></div></div>
+    <section className="profile-hero"><div className="profile-hero-avatar">A+</div><div className="profile-hero-copy"><h2>Advertiser workspace</h2><p>Ads+ Studio account</p><div className="profile-badges"><span><i className={apiState === 'connected' ? 'good' : ''}/>{apiState === 'connected' ? 'API connected' : 'Connection pending'}</span><span><ShieldCheck size={13}/> Advertiser workspace</span></div></div><button className="profile-refresh-inline" onClick={onRefresh} aria-label="Refresh account status"><RefreshCw size={18}/></button></section>
+    <section className="panel profile-section"><div className="profile-section-heading"><div><h2>Account connections</h2><p>Your current account and billing setup status.</p></div></div>
+      <div className="connection-row"><span className="connection-icon"><Mail size={20}/></span><span className="connection-copy"><strong>Sign-in account</strong><small>Account sign-in will be available soon</small></span><span className="connection-status">Not connected</span></div>
+      <div className="connection-row"><span className="connection-icon"><CreditCard size={20}/></span><span className="connection-copy"><strong>Payment service</strong><small>Payment provider setup is required for real billing</small></span><span className="connection-status">Setup pending</span></div>
+    </section>
+    <section className="panel profile-section"><div className="profile-section-heading"><div><h2>Account details</h2><p>Your advertiser workspace status.</p></div><SlidersHorizontal size={20}/></div>
+      <div className="account-connected-card"><span><LockKeyhole size={25}/></span><strong>{apiState === 'connected' ? 'Workspace connected' : 'Connection not confirmed'}</strong><small>{config?.campaigns_enabled ? 'Campaign tools are enabled' : 'Campaign tools are not enabled yet'}</small></div>
+      <button className="refresh-guidance" onClick={onRefresh}><RefreshCw size={15}/> Refresh guidance</button>
+    </section>
+    <section className="profile-safety-card"><span className="safety-icon"><LockKeyhole size={21}/></span><div><h2>Data safety</h2><p>Ads+ protects advertiser account and billing information. Never share passwords or payment credentials in feedback messages.</p></div><button onClick={onHelp}>Read help <ArrowRight size={15}/></button></section>
+  </div>;
+}
+function FeedbackPanel({ value, onChange, onClose }) {
+  const copyFeedback = async () => {
+    if (!value.trim()) return;
+    try { await navigator.clipboard.writeText(value.trim()); window.alert('Feedback copied. You can share it with the Ads+ team.'); }
+    catch { window.alert('Please select and copy your feedback manually.'); }
+  };
+  return <div className="feedback-backdrop" onClick={onClose}><section className="feedback-panel" role="dialog" aria-modal="true" aria-labelledby="feedback-title" onClick={event=>event.stopPropagation()}>
+    <button className="feedback-close" onClick={onClose} aria-label="Close feedback"><X size={18}/></button><span className="feedback-icon"><MessageCircle size={21}/></span><h2 id="feedback-title">Share feedback</h2><p>Tell us what is working or what we should improve in Ads+ Studio.</p>
+    <textarea value={value} onChange={event=>onChange(event.target.value)} placeholder="Write your feedback…" rows={5}/><div className="feedback-actions"><button className="button outline" onClick={onClose}>Cancel</button><button className="button primary" onClick={copyFeedback} disabled={!value.trim()}><Copy size={15}/> Copy feedback</button></div><small>Your feedback is not sent automatically.</small>
+  </section></div>;
+}
+
 export default function App() {
   const [page,setPage] = useState('overview');
   const [menuOpen,setMenuOpen] = useState(false);
   const [config,setConfig] = useState(null);
   const [apiState,setApiState] = useState('checking');
   const [loadError,setLoadError] = useState('');
+  const [darkMode,setDarkMode] = useState(() => { try { return localStorage.getItem('adsplus-studio-theme') === 'dark'; } catch { return false; } });
+  const [feedbackOpen,setFeedbackOpen] = useState(false);
+  const [feedbackText,setFeedbackText] = useState('');
   const mobileNavRef = useRef(null);
   const mobileNavIndicatorRef = useRef(null);
   const previousMobileNavPositionRef = useRef(null);
@@ -219,6 +252,7 @@ export default function App() {
     catch (error) { console.error('Ads+ advertiser configuration request failed:', error); setApiState('offline'); setLoadError('Something went wrong. Please try again.'); }
   };
   useEffect(() => { loadConfig(); }, []);
+  useEffect(() => { document.documentElement.dataset.theme = darkMode ? 'dark' : 'light'; try { localStorage.setItem('adsplus-studio-theme', darkMode ? 'dark' : 'light'); } catch {} }, [darkMode]);
 
   // Keep one shared selection pill mounted and glide it between mobile tabs.
   // It stays hidden on secondary pages that are not part of the bottom bar.
@@ -329,11 +363,13 @@ export default function App() {
     </aside>
     {menuOpen&&<button className="sidebar-scrim" aria-label="Close navigation" onClick={()=>setMenuOpen(false)}/>}
     <main className="main-column">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={()=>setMenuOpen(true)}><Menu size={19}/></button><div className="breadcrumb"><span>Ads+ Studio</span><ChevronRight size={13}/><strong>{titleFor(page)}</strong></div></div><div className="topbar-actions"><DevOnly><span className={'api-indicator '+(apiState==='connected'?'connected':'')}><i/>{apiState==='connected'?'API connected':apiState==='checking'?'Connecting API…':'API unavailable'}</span></DevOnly><button className="icon-button notification-button" aria-label="Refresh workspace" onClick={loadConfig}><Activity size={17}/></button><button className="top-profile" onClick={()=>go('settings')}>A+</button></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={()=>setMenuOpen(true)}><Menu size={19}/></button><div className="breadcrumb"><span>Ads+ Studio</span><ChevronRight size={13}/><strong>{titleFor(page)}</strong></div></div><div className="topbar-actions"><button className="theme-toggle" onClick={()=>setDarkMode(value=>!value)} aria-label={darkMode?'Switch to light mode':'Switch to dark mode'}><Moon size={16}/><span className={'theme-switch '+(darkMode?'on':'')}><i/></span></button><button className="icon-button refresh-button" aria-label="Refresh workspace" onClick={loadConfig}><RefreshCw size={18}/></button><button className="top-profile" onClick={()=>go('profile')} aria-label="Open profile">A+</button><DevOnly><span className={'api-indicator '+(apiState==='connected'?'connected':'')}><i/>{apiState==='connected'?'API connected':apiState==='checking'?'Connecting API…':'API unavailable'}</span></DevOnly></div></header>
       {loadError&&<div className="form-error" role="status">{loadError}</div>}
       <div className="page-content">{pageNode}</div>
       <footer className="app-footer"><span>Ads+ Studio © 2026</span><span>One place to manage your advertising</span><span>Made for advertisers</span></footer>
     </main>
+    <button className="floating-feedback" onClick={()=>setFeedbackOpen(true)}><MessageCircle size={19}/> Feedback</button>
+    {feedbackOpen && <FeedbackPanel value={feedbackText} onChange={setFeedbackText} onClose={()=>setFeedbackOpen(false)}/>}
     <nav ref={mobileNavRef} className="mobile-nav" aria-label="Mobile navigation">
       <span ref={mobileNavIndicatorRef} className="mobile-nav-indicator" aria-hidden="true"/>
       {MOBILE_NAV.map((item) => {

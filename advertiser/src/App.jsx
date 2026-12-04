@@ -351,6 +351,7 @@ export default function App() {
     if (page==='transactions') return <Transactions/>;
     if (page==='audience') return <Audience/>;
     if (page==='settings') return <Settings/>;
+    if (page==='profile') return <ProfilePage config={config} apiState={apiState} onRefresh={loadConfig} onHelp={()=>go('help')}/>;
     return <Help/>;
   }, [page,config,apiState]);
   const groups = ['WORKSPACE','INSIGHTS','BILLING','ACCOUNT'];

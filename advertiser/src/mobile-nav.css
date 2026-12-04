@@ -68,11 +68,15 @@
   }
 
   /* The old centered Create-tab treatment must not style another tab. */
-  .mobile-nav button:nth-child(3),
-  .mobile-nav button:nth-child(3).active {
+  .mobile-nav button:nth-child(3) {
     color: #979087 !important;
     background: transparent !important;
     box-shadow: none !important;
+  }
+
+  .mobile-nav button:nth-child(3).active {
+    color: var(--brown) !important;
+    background: transparent !important;
   }
 
   .mobile-nav-content {

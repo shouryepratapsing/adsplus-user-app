@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity, ArrowDownLeft, ArrowRight, ArrowUpRight, Bell, CalendarDays,
   Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
@@ -25,9 +25,31 @@ const NAV = [
   { id: 'help', label: 'Help & support', icon: LifeBuoy, group: 'ACCOUNT' }
 ];
 
+const MOBILE_NAV = [
+  { id: 'overview', label: 'Home', icon: Home },
+  { id: 'campaigns', label: 'Campaigns', icon: Megaphone },
+  { id: 'analytics', label: 'Analytics', icon: ChartNoAxesCombined },
+  { id: 'wallet', label: 'Wallet', icon: Wallet }
+];
+
 const money = (value) => '₹' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Number(value || 0));
 const number = (value) => new Intl.NumberFormat('en-IN').format(Number(value || 0));
 const titleFor = (page) => NAV.find((item) => item.id === page)?.label || 'Overview';
+
+function popTab(button) {
+  if (!button || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const content = button.querySelector('[data-nav-content]') || button;
+  if (typeof content.animate !== 'function') return;
+  content.getAnimations?.().forEach((animation) => animation.cancel());
+  content.animate(
+    [
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.15)', offset: 0.4 },
+      { transform: 'scale(1)' }
+    ],
+    { duration: 380, easing: 'cubic-bezier(.34,1.56,.64,1)' }
+  );
+}
 
 function Brand() {
   return <div className="brand-lockup">
@@ -187,6 +209,9 @@ export default function App() {
   const [config,setConfig] = useState(null);
   const [apiState,setApiState] = useState('checking');
   const [loadError,setLoadError] = useState('');
+  const mobileNavRef = useRef(null);
+  const mobileNavIndicatorRef = useRef(null);
+  const previousMobileNavPositionRef = useRef(null);
 
   const loadConfig = async () => {
     setApiState('checking'); setLoadError('');
@@ -194,6 +219,89 @@ export default function App() {
     catch (error) { console.error('Ads+ advertiser configuration request failed:', error); setApiState('offline'); setLoadError('Something went wrong. Please try again.'); }
   };
   useEffect(() => { loadConfig(); }, []);
+
+  // Keep one shared selection pill mounted and glide it between mobile tabs.
+  // It stays hidden on secondary pages that are not part of the bottom bar.
+  useEffect(() => {
+    const nav = mobileNavRef.current;
+    const indicator = mobileNavIndicatorRef.current;
+    if (!nav || !indicator) return;
+
+    const findActiveButton = () => [...nav.querySelectorAll('[data-mobile-nav-id]')]
+      .find((button) => button.dataset.mobileNavId === page);
+    const activeButton = findActiveButton();
+
+    if (!activeButton) {
+      indicator.getAnimations?.().forEach((animation) => animation.cancel());
+      indicator.style.opacity = '0';
+      previousMobileNavPositionRef.current = null;
+      return;
+    }
+
+    const measure = () => {
+      const navRect = nav.getBoundingClientRect();
+      const buttonRect = activeButton.getBoundingClientRect();
+      return {
+        page,
+        x: buttonRect.left - navRect.left - nav.clientLeft,
+        width: buttonRect.width
+      };
+    };
+
+    const target = measure();
+    const previous = previousMobileNavPositionRef.current;
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    indicator.style.opacity = '1';
+
+    if (previous && previous.page !== page && !reduceMotion && typeof indicator.animate === 'function') {
+      const middleX = (previous.x + target.x) / 2;
+      const middleWidth = (previous.width + target.width) / 2;
+      try {
+        const animation = indicator.animate([
+          { transform: `translateX(${previous.x}px) scaleX(1) scaleY(1)`, width: `${previous.width}px` },
+          { offset: 0.38, transform: `translateX(${middleX}px) scaleX(1.16) scaleY(.88)`, width: `${middleWidth}px` },
+          { offset: 0.72, transform: `translateX(${target.x}px) scaleX(.94) scaleY(1.06)`, width: `${target.width}px` },
+          { transform: `translateX(${target.x}px) scaleX(1) scaleY(1)`, width: `${target.width}px` }
+        ], { duration: 560, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' });
+        animation.onfinish = () => {
+          indicator.style.width = `${target.width}px`;
+          indicator.style.transform = `translateX(${target.x}px)`;
+          animation.cancel();
+        };
+      } catch {
+        indicator.style.width = `${target.width}px`;
+        indicator.style.transform = `translateX(${target.x}px)`;
+      }
+    } else {
+      indicator.style.width = `${target.width}px`;
+      indicator.style.transform = `translateX(${target.x}px)`;
+    }
+
+    previousMobileNavPositionRef.current = target;
+
+    const syncToViewport = () => {
+      const resizedButton = findActiveButton();
+      if (!resizedButton) return;
+      const navRect = nav.getBoundingClientRect();
+      const buttonRect = resizedButton.getBoundingClientRect();
+      const resizedTarget = {
+        page,
+        x: buttonRect.left - navRect.left - nav.clientLeft,
+        width: buttonRect.width
+      };
+      indicator.getAnimations?.().forEach((animation) => animation.cancel());
+      indicator.style.width = `${resizedTarget.width}px`;
+      indicator.style.transform = `translateX(${resizedTarget.x}px)`;
+      previousMobileNavPositionRef.current = resizedTarget;
+    };
+
+    window.addEventListener('resize', syncToViewport);
+    window.addEventListener('orientationchange', syncToViewport);
+    return () => {
+      window.removeEventListener('resize', syncToViewport);
+      window.removeEventListener('orientationchange', syncToViewport);
+    };
+  }, [page]);
 
   const go = (next) => {
     setPage(next); setMenuOpen(false);
@@ -226,6 +334,29 @@ export default function App() {
       <div className="page-content">{pageNode}</div>
       <footer className="app-footer"><span>Ads+ Studio © 2026</span><span>One place to manage your advertising</span><span>Made for advertisers</span></footer>
     </main>
-    <nav className="mobile-nav">{['overview','campaigns','create','analytics','wallet'].map((id)=>{const item=NAV.find((n)=>n.id===id);const Icon=item.icon;return <button key={id} className={page===id?'active':''} onClick={()=>go(id)}><Icon size={18}/><span>{id==='overview'?'Home':id==='create'?'Create':id==='wallet'?'Wallet':item.label}</span></button>;})}</nav>
+    <nav ref={mobileNavRef} className="mobile-nav" aria-label="Mobile navigation">
+      <span ref={mobileNavIndicatorRef} className="mobile-nav-indicator" aria-hidden="true"/>
+      {MOBILE_NAV.map((item) => {
+        const Icon = item.icon;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            data-mobile-nav-id={item.id}
+            aria-current={page === item.id ? 'page' : undefined}
+            className={page === item.id ? 'active' : ''}
+            onClick={(event) => {
+              popTab(event.currentTarget);
+              go(item.id);
+            }}
+          >
+            <span className="mobile-nav-content" data-nav-content>
+              <Icon size={19}/>
+              <span>{item.label}</span>
+            </span>
+          </button>
+        );
+      })}
+    </nav>
   </div>;
 }

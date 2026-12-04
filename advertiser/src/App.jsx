@@ -9,7 +9,7 @@ import {
   MousePointerClick, TrendingUp, Users, Building2, Link2, CircleDollarSign,
   ReceiptText, Send, Languages, Target, PanelLeftClose, Moon, RefreshCw, UserRound, Mail, LockKeyhole, SlidersHorizontal
 } from 'lucide-react';
-import { getAdvertiserPublicConfig } from './api.js';
+import { getAdvertiserPublicConfig, submitAdvertiserFeedback } from './api.js';
 import DevOnly from './components/DevOnly.jsx';
 import EmptyState from './components/EmptyState.jsx';
 
@@ -221,18 +221,14 @@ function ProfilePage({ config, apiState, onRefresh, onHelp }) {
     <section className="profile-safety-card"><span className="safety-icon"><LockKeyhole size={21}/></span><div><h2>Data safety</h2><p>Ads+ protects advertiser account and billing information. Never share passwords or payment credentials in feedback messages.</p></div><button onClick={onHelp}>Read help <ArrowRight size={15}/></button></section>
   </div>;
 }
-function FeedbackPanel({ value, onChange, onClose }) {
-  const copyFeedback = async () => {
-    if (!value.trim()) return;
-    try { await navigator.clipboard.writeText(value.trim()); window.alert('Feedback copied. You can share it with the Ads+ team.'); }
-    catch { window.alert('Please select and copy your feedback manually.'); }
-  };
-  return <section className="feedback-panel" role="dialog" aria-modal="false" aria-labelledby="feedback-title">
-    <div className="feedback-panel-heading"><span className="feedback-icon"><MessageCircle size={17}/></span><strong id="feedback-title">Send feedback</strong><button className="feedback-close" onClick={onClose} aria-label="Close feedback"><X size={16}/></button></div>
-    <textarea aria-label="Your message" value={value} onChange={event=>onChange(event.target.value)} placeholder="Write your feedback…" rows={3}/>
-    <div className="feedback-actions"><button className="button primary" onClick={copyFeedback} disabled={!value.trim()}><Copy size={14}/> Copy</button></div>
-    <small>Your feedback is not sent automatically.</small>
-  </section>;
+function FeedbackPanel({ value, onChange, onClose, onSubmit, sending, status }) {
+  return <form className="feedback-panel" role="dialog" aria-modal="false" aria-labelledby="feedback-title" onSubmit={onSubmit}>
+    <div className="feedback-panel-heading"><span className="feedback-icon"><MessageCircle size={17}/></span><strong id="feedback-title">Send feedback</strong><button type="button" className="feedback-close" onClick={onClose} aria-label="Close feedback"><X size={16}/></button></div>
+    <textarea aria-label="Your message" value={value} onChange={event=>onChange(event.target.value)} placeholder="Write your feedback…" rows={3} maxLength={2000} required/>
+    {status && <p className={'feedback-submit-status '+(status.type==='success'?'success':'error')} role="status">{status.message}</p>}
+    <div className="feedback-actions"><button type="submit" className="button primary" disabled={!value.trim() || sending}><Send size={14}/>{sending ? 'Sending…' : 'Send'}</button></div>
+    <small>Your feedback goes directly to the Ads+ support inbox.</small>
+  </form>;
 }
 
 export default function App() {
@@ -244,6 +240,8 @@ export default function App() {
   const [darkMode,setDarkMode] = useState(() => { try { return localStorage.getItem('adsplus-studio-theme') === 'dark'; } catch { return false; } });
   const [feedbackOpen,setFeedbackOpen] = useState(false);
   const [feedbackText,setFeedbackText] = useState('');
+  const [feedbackSending,setFeedbackSending] = useState(false);
+  const [feedbackStatus,setFeedbackStatus] = useState(null);
   const mobileNavRef = useRef(null);
   const mobileNavIndicatorRef = useRef(null);
   const previousMobileNavPositionRef = useRef(null);
@@ -254,6 +252,23 @@ export default function App() {
     catch (error) { console.error('Ads+ advertiser configuration request failed:', error); setApiState('offline'); setLoadError('Something went wrong. Please try again.'); }
   };
   useEffect(() => { loadConfig(); }, []);
+  const handleFeedbackSubmit = async (event) => {
+    event.preventDefault();
+    const message = feedbackText.trim();
+    if (!message || feedbackSending) return;
+    setFeedbackSending(true);
+    setFeedbackStatus(null);
+    try {
+      await submitAdvertiserFeedback(message);
+      setFeedbackText('');
+      setFeedbackStatus({ type: 'success', message: 'Feedback sent. Thank you!' });
+    } catch (error) {
+      console.error('Ads+ feedback submission failed:', error);
+      setFeedbackStatus({ type: 'error', message: 'Could not send feedback. Please try again.' });
+    } finally {
+      setFeedbackSending(false);
+    }
+  };
   useEffect(() => { document.documentElement.dataset.theme = darkMode ? 'dark' : 'light'; try { localStorage.setItem('adsplus-studio-theme', darkMode ? 'dark' : 'light'); } catch {} }, [darkMode]);
 
   // Keep one shared selection pill mounted and glide it between mobile tabs.
@@ -372,7 +387,7 @@ export default function App() {
       <footer className="app-footer"><span>Ads+ Studio © 2026</span><span>One place to manage your advertising</span><span>Made for advertisers</span></footer>
     </main>
     <div className="feedback-widget-root">
-      {feedbackOpen && <FeedbackPanel value={feedbackText} onChange={setFeedbackText} onClose={()=>setFeedbackOpen(false)}/>}
+      {feedbackOpen && <FeedbackPanel value={feedbackText} onChange={value=>{setFeedbackText(value);setFeedbackStatus(null);}} onClose={()=>setFeedbackOpen(false)} onSubmit={handleFeedbackSubmit} sending={feedbackSending} status={feedbackStatus}/>}
       <button className="floating-feedback" onClick={()=>setFeedbackOpen(value=>!value)} aria-expanded={feedbackOpen}>{feedbackOpen?<X size={17}/>:<MessageCircle size={17}/>} Feedback</button>
     </div>
     <nav ref={mobileNavRef} className="mobile-nav" aria-label="Mobile navigation">

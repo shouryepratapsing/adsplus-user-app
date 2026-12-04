@@ -27,6 +27,10 @@ export async function getAdvertiserPublicConfig() {
   return request('/v1/advertiser/config');
 }
 
+export async function submitAdvertiserFeedback(message) {
+  return request('/v1/feedback', { method: 'POST', body: { message } });
+}
+
 // Authenticated operations are ready for the later login integration.
 // No token is created, stored or requested in this version.
 export async function updateAdvertiserCampaign(accessToken, campaignId, body) {

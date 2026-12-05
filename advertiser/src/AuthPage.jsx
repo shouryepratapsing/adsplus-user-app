@@ -39,7 +39,7 @@ export default function AuthPage() {
   const handleSubmit=async event=>{
     event.preventDefault();clearMessages();
     const cleanEmail=email.trim().toLowerCase();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)){setError('Enter a valid email address.');return;}
+    if(mode!=='reset'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)){setError('Enter a valid email address.');return;}
     if(mode==='reset'){
       if(!resetToken){setError('This password-reset link is invalid or expired. Request a new link.');return;}
       if(password.length<10){setError('Use a password with at least 10 characters.');return;}

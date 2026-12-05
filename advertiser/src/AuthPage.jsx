@@ -288,7 +288,12 @@ export default function AuthPage() {
       {!linkNeedsEmail && <div className="auth-alternatives">
         <div className="auth-divider"><span>OR CONTINUE WITH</span></div>
         <button type="button" className="auth-google" onClick={googleSignIn} disabled={busy}>
-          <span className="auth-google-mark">G</span> Continue with Google
+          <svg className="auth-google-mark" viewBox="0 0 48 48" role="img" aria-label="Google">
+            <path fill="#4285F4" d="M43.611 20.083H42V20H24v8h11.303c-.529 1.495-1.39 2.837-2.496 3.946l6.55 5.078C41.054 37.39 44 31.1 44 24c0-1.341-.138-2.65-.389-3.917z"/>
+            <path fill="#34A853" d="M24 44c5.49 0 10.103-1.81 13.47-4.893l-6.55-5.078c-1.812 1.218-4.126 1.971-6.92 1.971-5.314 0-9.821-3.587-11.43-8.416l-6.72 5.18C9.2 39.62 16.004 44 24 44z"/>
+            <path fill="#FBBC05" d="M12.57 27.584A12.04 12.04 0 0 1 12 24c0-1.246.2-2.444.57-3.584l-6.72-5.18A19.9 19.9 0 0 0 4 24c0 3.19.75 6.2 2.08 8.896l6.49-5.312z"/>
+            <path fill="#EA4335" d="M24 12c3 0 5.72 1.03 7.86 3.05l5.85-5.85C34.15 5.58 29.51 4 24 4 16.004 4 9.2 8.38 5.85 15.104l6.72 5.312C14.18 15.587 18.686 12 24 12z"/>
+          </svg> Continue with Google
         </button>
         <button type="button" className="auth-email-link" onClick={()=>{setMethod(method==='link'?'password':'link');clearMessages();}}>
           <Mail size={15}/>{method==='link'?'Use email and password':'Use a one-time email link instead'}
@@ -298,7 +303,7 @@ export default function AuthPage() {
         </button>
       </div>}
 
-      <div className="auth-footnote"><ShieldCheck size={13}/><span>Your sign-in is secured by Firebase. Phone SMS is kept off to avoid unexpected charges.</span></div>
+      <div className="auth-footnote auth-copyright"><span>© 2026 Ads+. All rights reserved.</span></div>
       <div className="auth-brand-footer"><Sparkles size={13}/> ADS+ · BUILT FOR ADVERTISERS</div>
     </section>
   </main>;

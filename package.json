@@ -18,6 +18,7 @@
     "lucide-react": "^0.468.0",
     "react": "latest",
     "react-dom": "latest",
-    "vite": "latest"
+    "vite": "latest",
+    "better-auth": "^1.6.0"
   }
 }

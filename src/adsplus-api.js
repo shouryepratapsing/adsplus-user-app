@@ -23,13 +23,9 @@ export async function readApiConfig(force = false) {
   return cachedConfig;
 }
 
-export function getAccessToken() {
-  try { return window.localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
-}
+export function getAccessToken() { return ''; }
 
-export function setAccessToken(token) {
-  try { if (token) window.localStorage.setItem(TOKEN_KEY, token); } catch { /* storage may be unavailable */ }
-}
+export function setAccessToken() { /* Better Auth stores browser sessions in Secure HttpOnly cookies. */ }
 
 export function clearAccessToken() {
   try { window.localStorage.removeItem(TOKEN_KEY); } catch { /* storage may be unavailable */ }
@@ -52,7 +48,7 @@ export async function apiRequest(path, { method = 'GET', body, signal, accessTok
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
       mode: 'cors',
-      credentials: 'omit',
+      credentials: 'include',
     });
   } catch {
     throw new Error('Could not connect to Ads+. Check your internet connection and try again.');
@@ -75,17 +71,8 @@ export async function startEmailSignIn(email) {
   return apiRequest('/api/v1/auth/email/start', { method: 'POST', body: { email } });
 }
 
-export async function verifyEmailSignIn(email, code) {
-  const result = await apiRequest('/api/v1/auth/email/verify', {
-    method: 'POST',
-    body: { email, code },
-  });
-  const token = result?.access_token || result?.accessToken || result?.token;
-  if (!token) throw new Error('Sign-in could not be completed. Please try again.');
-  try { window.localStorage.setItem(TOKEN_KEY, token); } catch {
-    throw new Error('This browser could not save your sign-in session.');
-  }
-  return result;
+export async function verifyEmailSignIn() {
+  throw new Error('Use the Better Auth verification link sent to your email.');
 }
 
 export function formatINRFromPaise(value) {

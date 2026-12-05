@@ -55,6 +55,7 @@ export default function AuthPage() {
       }else{
         const result=await authClient.signIn.email({email:cleanEmail,password});
         if(result?.error)throw result.error;
+        window.dispatchEvent(new Event('adsplus-auth-changed'));
       }
     }catch(err){setError(messageFor(err));}
     finally{setBusy(false);}

@@ -17,10 +17,12 @@ export async function readApiConfig(force = false) {
 }
 
 export function getAccessToken() {
+  if (!Capacitor.isNativePlatform()) return '';
   try { return window.localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
 }
 
 export function setAccessToken(token) {
+  if (!Capacitor.isNativePlatform()) return;
   try { if (token) window.localStorage.setItem(TOKEN_KEY, token); } catch { /* storage may be unavailable */ }
 }
 
@@ -72,7 +74,7 @@ export async function apiRequest(path, { method = 'GET', body, signal, accessTok
         body: body === undefined ? undefined : JSON.stringify(body),
         signal,
         mode: 'cors',
-        credentials: 'omit',
+        credentials: 'include',
       });
     } catch {
       throw new Error('Ads+ services are temporarily unavailable. Please try again.');

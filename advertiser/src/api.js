@@ -27,6 +27,10 @@ export async function getAdvertiserPublicConfig() {
   return request('/v1/advertiser/config');
 }
 
+export async function getAdvertiserProfile(accessToken) {
+  return request('/v1/advertiser/me', { accessToken });
+}
+
 export async function submitAdvertiserFeedback(message) {
   return request('/v1/feedback', { method: 'POST', body: { message } });
 }

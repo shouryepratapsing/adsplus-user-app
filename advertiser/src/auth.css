@@ -75,3 +75,13 @@
 }
 @media(max-height:760px) and (min-width:521px){.auth-scene{align-items:start;padding-top:16px;padding-bottom:16px}.auth-slab{padding-top:17px;padding-bottom:14px}.auth-dial-wrap{margin-bottom:8px}.auth-heading{margin-bottom:11px}}
 @media(prefers-reduced-motion:reduce){.auth-slab,.auth-groove-thumb,.auth-dial,.auth-submit,.auth-google,.auth-email-link{transition:none}.auth-spinner{animation:none}}
+
+.auth-loading-card{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:11px;min-height:260px;text-align:center}
+.auth-loading-card h1{margin:7px 0 0;font:800 21px Manrope;color:#292821}
+.auth-loading-card p{margin:0;color:#8b847a;font-size:11px}
+.auth-loading-spinner{width:26px;height:26px;margin-top:18px;border:3px solid rgba(111,78,55,.16);border-top-color:#6f4e37;border-radius:50%;animation:auth-spin .75s linear infinite}
+.auth-setup-signout{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border:1px solid rgba(77,69,56,.13);border-radius:9px;color:#766b60;background:rgba(255,255,255,.55);font-size:9px;font-weight:800}
+.auth-profile-setup .auth-heading{margin-top:22px}
+.profile-hero-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.profile-signout{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--border);border-radius:10px;color:var(--brown);background:var(--surface);font-size:10px;font-weight:800}
+@media(max-width:640px){.profile-hero-actions{align-items:flex-end;flex-direction:column;gap:6px}.profile-signout{min-height:31px;font-size:9px}}

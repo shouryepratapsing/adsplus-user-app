@@ -45,7 +45,7 @@ export default function PhoneOtpLogin({ disabled }) {
   }, []);
 
   const cleanPhone = phone.trim().replace(/[\s().-]/g, '');
-  const validPhone = /^\+[1-9]\d{7,14}$/.test(cleanPhone);
+  const validPhone = /^\+91[6-9]\d{9}$/.test(cleanPhone);
   const send = () => {
     setError(''); setStatus('');
     if (!validPhone) { setError('Enter a valid 10-digit Indian mobile number with +91.'); return; }

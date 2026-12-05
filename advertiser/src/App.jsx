@@ -254,6 +254,7 @@ export default function App() {
   const [authLoading,setAuthLoading] = useState(true);
   const [profileSetupRequired,setProfileSetupRequired] = useState(false);
   const [profileName,setProfileName] = useState('');
+  const [profileEmail,setProfileEmail] = useState('');
   const [profileSaving,setProfileSaving] = useState(false);
   const [authIssue,setAuthIssue] = useState('');
   const mobileNavRef = useRef(null);
@@ -290,6 +291,7 @@ export default function App() {
             setProfileSetupRequired(true);
             try { setProfileName(localStorage.getItem('adsplus.advertiser.pendingBusinessName') || user.name || ''); }
             catch { setProfileName(user.name || ''); }
+            setProfileEmail(user.phoneNumberVerified ? '' : (user.email || ''));
           } else {
             setProfileSetupRequired(false);
             setAuthIssue('Your sign-in is active, but the advertiser profile service could not be reached. Refresh and try again.');
@@ -316,10 +318,15 @@ export default function App() {
       return;
     }
     if (!authUser) return;
+    const contactEmail = profileEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+      setAuthIssue('Enter a valid business contact email address.');
+      return;
+    }
     setProfileSaving(true);
     setAuthIssue('');
     try {
-      await createAdvertiserProfile(null, { name, contact_email: authUser.email });
+      await createAdvertiserProfile(null, { name, contact_email: contactEmail });
       await getAdvertiserProfile();
       setProfileSetupRequired(false);
       try { localStorage.removeItem('adsplus.advertiser.pendingBusinessName'); } catch {}
@@ -471,7 +478,7 @@ export default function App() {
   if (profileSetupRequired) return <main className="auth-scene"><section className="auth-slab auth-profile-setup">
     <div className="auth-slab-top"><div className="auth-wordmark"><span className="auth-pip"/> ADS+ STUDIO</div><button className="auth-setup-signout" onClick={handleSignOut}><LogOut size={14}/> Sign out</button></div>
     <div className="auth-heading"><span className="auth-eyebrow">ONE LAST STEP</span><h1>Create your workspace.</h1><p>Set the business name that will appear in your advertiser account.</p></div>
-    <form className="auth-form" onSubmit={handleProfileSetup}><div className="auth-field"><label htmlFor="profile-business-name">Business / workspace name</label><div className="auth-well"><Building2 size={16}/><input id="profile-business-name" value={profileName} onChange={event=>setProfileName(event.target.value)} placeholder="Your business name" minLength={2} maxLength={120} required/></div></div><div className="auth-field"><label>Email account</label><div className="auth-well"><Mail size={16}/><input value={authUser.email || ''} readOnly/></div></div>{authIssue&&<p className="auth-message is-error" role="alert">{authIssue}</p>}<button className="auth-submit" type="submit" disabled={profileSaving}>{profileSaving?'Creating workspace…':<>Create workspace <ArrowRight size={16}/></>}</button></form><div className="auth-footnote"><ShieldCheck size={13}/><span>Your Ads+ account is verified. Workspace ownership is attached to this account.</span></div>
+    <form className="auth-form" onSubmit={handleProfileSetup}><div className="auth-field"><label htmlFor="profile-business-name">Business / workspace name</label><div className="auth-well"><Building2 size={16}/><input id="profile-business-name" value={profileName} onChange={event=>setProfileName(event.target.value)} placeholder="Your business name" minLength={2} maxLength={120} required/></div></div><div className="auth-field"><label htmlFor="profile-contact-email">Business contact email</label><div className="auth-well"><Mail size={16}/><input id="profile-contact-email" type="email" value={profileEmail} onChange={event=>setProfileEmail(event.target.value)} placeholder="you@company.com" autoComplete="email" required/></div></div>{authIssue&&<p className="auth-message is-error" role="alert">{authIssue}</p>}<button className="auth-submit" type="submit" disabled={profileSaving}>{profileSaving?'Creating workspace…':<>Create workspace <ArrowRight size={16}/></>}</button></form><div className="auth-footnote"><ShieldCheck size={13}/><span>Your Ads+ account is verified. Workspace ownership is attached to this account.</span></div>
   </section></main>;
   return <div className="studio-shell">
     <aside className={'sidebar '+(menuOpen?'open':'')}>

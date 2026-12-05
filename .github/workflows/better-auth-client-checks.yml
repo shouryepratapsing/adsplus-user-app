@@ -1,0 +1,43 @@
+name: Better Auth web client checks
+on:
+  push:
+    branches:
+      - feature/better-auth-client-migration-20261205
+    paths:
+      - 'package.json'
+      - 'src/**'
+      - '.github/workflows/better-auth-client-checks.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'src/**'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Regenerate lockfile
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Commit refreshed lockfile on feature branch
+        if: github.event_name == 'push'
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: refresh Better Auth client lockfile"
+            git push
+          fi
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Build web app
+        run: npm run build

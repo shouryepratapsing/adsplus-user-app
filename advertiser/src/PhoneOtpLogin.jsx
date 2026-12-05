@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { authClient } from './auth-client.js';
 
 const API_BASE = import.meta.env.VITE_ADSPLUS_API_URL || 'https://adsplus-api-staging.onrender.com';

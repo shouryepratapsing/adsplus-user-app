@@ -14,6 +14,7 @@ import './mobile-polish.css';
 import AdvertiserPortal from './AdvertiserPortal.jsx';
 import { apiRequest, clearAccessToken, formatDateTime, formatINRFromPaise, getAccessToken, setAccessToken, readApiConfig } from './adsplus-api.js';
 import { authClient } from './auth-client.js';
+import PhoneOtpLogin from './PhoneOtpLogin.jsx';
 
 // Public user app: any Google account may sign in. Admin API routes retain server-side UID authorization.
 const CANONICAL_HOST = 'app.adsplusprof.me';
@@ -67,8 +68,9 @@ function readExtensionConnectRequest() {
   return { mode: true, status: 'pending', device_id: deviceId, install_secret: installSecret };
 }
 
-function LoginGate({ onGoogleSignIn, onEmailSubmit, loading, error }) {
+function LoginGate({ onGoogleSignIn, onEmailSubmit, onPhoneSignIn, loading, error }) {
   const [mode, setMode] = useState('signin');
+  const [method, setMethod] = useState('email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -81,14 +83,18 @@ function LoginGate({ onGoogleSignIn, onEmailSubmit, loading, error }) {
     <h1>{mode === 'signup' ? 'Create your Ads+ account' : 'Welcome to Ads+'}</h1>
     <p>Sign in to view your verified earnings, wallet and reward history.</p>
     <button className="google-signin-button" onClick={onGoogleSignIn} disabled={loading}>{loading ? 'Please wait…' : 'Continue with Google'}</button>
-    <div className="auth-divider">OR CONTINUE WITH EMAIL</div>
-    <form className="auth-email-form" onSubmit={submit}>
+    <div className="auth-divider">OR CONTINUE WITH</div>
+    <div className="auth-method-toggle">
+      <button type="button" aria-pressed={method==='email'} onClick={()=>setMethod('email')}>Email</button>
+      <button type="button" aria-pressed={method==='phone'} onClick={()=>setMethod('phone')}>Mobile OTP</button>
+    </div>
+    {method==='email' ? <form className="auth-email-form" onSubmit={submit}>
       {mode === 'signup' && <label>Full name<input value={displayName} onChange={event => setDisplayName(event.target.value)} autoComplete="name" required minLength={2} /></label>}
       <label>Email address<input type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required /></label>
       <label>Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={10} /></label>
       <button className="google-signin-button auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}</button>
-    </form>
-    <button className="auth-mode-toggle" type="button" onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')}>{mode === 'signup' ? 'Already have an account? Sign in' : 'New to Ads+? Create an account'}</button>
+      <button className="auth-mode-toggle" type="button" onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')}>{mode === 'signup' ? 'Already have an account? Sign in' : 'New to Ads+? Create an account'}</button>
+    </form> : <PhoneOtpLogin onAuthenticated={onPhoneSignIn} loading={loading} />}
     {error && <p className="auth-error" role="alert">{error}</p>}
     <small>Secure, verified Ads+ account access. Your AI prompts and responses remain private.</small>
   </section></div>;
@@ -396,6 +402,14 @@ function App() {
     }
   };
 
+  const submitPhoneAuth = async (user) => {
+    clearAccessToken();
+    setAuthUser(user);
+    setLoginError('');
+    refreshData();
+    notify('Signed in to Ads+ successfully.');
+  };
+
   const signOut = async () => {
     try {
       await authClient.signOut();
@@ -470,7 +484,7 @@ function App() {
     </div></div>;
   }
 
-  if (!authUser) return <><LoginGate onGoogleSignIn={connectAccount} onEmailSubmit={submitEmailAuth} loading={authBusy} error={loginError} /><FeedbackWidget /></>;
+  if (!authUser) return <><LoginGate onGoogleSignIn={connectAccount} onEmailSubmit={submitEmailAuth} onPhoneSignIn={submitPhoneAuth} loading={authBusy} error={loginError} /><FeedbackWidget /></>;
 
   const profile = dashboard?.user || dashboard?.profile || {};
   const navItems = NAV;

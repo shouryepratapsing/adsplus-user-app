@@ -1,0 +1,28 @@
+/* Android and mobile-browser tap highlight reset. Imported after styles.css. */
+*, *::before, *::after {
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0) !important;
+}
+
+/* The actual mobile and desktop navigation controls. */
+.mobile-nav a,
+.mobile-nav button,
+.nav-item {
+  outline: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.mobile-nav a:focus:not(:focus-visible),
+.mobile-nav button:focus:not(:focus-visible),
+.nav-item:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.mobile-nav a:focus-visible,
+.mobile-nav button:focus-visible,
+.nav-item:focus-visible {
+  outline: 2px solid var(--brown, #6f4e37);
+  outline-offset: 3px;
+}

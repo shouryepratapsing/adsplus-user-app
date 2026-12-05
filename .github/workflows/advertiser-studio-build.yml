@@ -1,0 +1,32 @@
+name: Advertiser Studio build
+
+on:
+  push:
+    branches:
+      - feature/advertiser-studio-20261203
+    paths:
+      - "advertiser/**"
+      - ".github/workflows/advertiser-studio-build.yml"
+  pull_request:
+    paths:
+      - "advertiser/**"
+      - ".github/workflows/advertiser-studio-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-advertiser-studio:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: advertiser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: advertiser/package.json
+      - run: npm install --no-audit --no-fund
+      - run: npm run build

@@ -11,8 +11,7 @@ import {
 } from 'lucide-react';
 import { createAdvertiserProfile, getAdvertiserProfile, getAdvertiserPublicConfig, submitAdvertiserFeedback } from './api.js';
 import AuthPage from './AuthPage.jsx';
-import { auth } from './firebase.js';
-import { onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth';
+import { authClient } from './auth-client.js';
 import DevOnly from './components/DevOnly.jsx';
 import EmptyState from './components/EmptyState.jsx';
 
@@ -220,7 +219,7 @@ function ProfilePage({ config, apiState, onRefresh, onHelp, accountEmail, onSign
     <div className="page-title-row"><div><div className="eyebrow">ACCOUNT SETTINGS</div><h1>Profile & settings</h1><p>Manage your advertiser workspace and account preferences.</p></div></div>
     <section className="profile-hero"><div className="profile-hero-avatar">A+</div><div className="profile-hero-copy"><h2>Advertiser workspace</h2><p>{accountEmail || 'Ads+ Studio account'}</p><div className="profile-badges"><span><i className={apiState === 'connected' ? 'good' : ''}/>{apiState === 'connected' ? 'API connected' : 'Connection pending'}</span><span><ShieldCheck size={13}/> Advertiser workspace</span></div></div><div className="profile-hero-actions"><button className="profile-refresh-inline" onClick={onRefresh} aria-label="Refresh account status"><RefreshCw size={18}/></button><button className="profile-signout" onClick={onSignOut}><LogOut size={14}/> Sign out</button></div></section>
     <section className="panel profile-section"><div className="profile-section-heading"><div><h2>Account connections</h2><p>Your current account and billing setup status.</p></div></div>
-      <div className="connection-row"><span className="connection-icon"><Mail size={20}/></span><span className="connection-copy"><strong>Sign-in account</strong><small>{accountEmail || 'Firebase account'}</small></span><span className="connection-status">Signed in</span></div>
+      <div className="connection-row"><span className="connection-icon"><Mail size={20}/></span><span className="connection-copy"><strong>Sign-in account</strong><small>{accountEmail || 'Ads+ account'}</small></span><span className="connection-status">Signed in</span></div>
       <div className="connection-row"><span className="connection-icon"><CreditCard size={20}/></span><span className="connection-copy"><strong>Payment service</strong><small>Payment provider setup is required for real billing</small></span><span className="connection-status">Setup pending</span></div>
     </section>
     <section className="panel profile-section"><div className="profile-section-heading"><div><h2>Account details</h2><p>Your advertiser workspace status.</p></div><SlidersHorizontal size={20}/></div>
@@ -269,57 +268,44 @@ export default function App() {
   useEffect(() => { loadConfig(); }, []);
   useEffect(() => {
     let active = true;
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!active) return;
-      if (!user) {
-        setAuthUser(null);
-        setProfileSetupRequired(false);
-        setAuthIssue('');
-        setAuthLoading(false);
-        return;
-      }
-      if (!user.emailVerified) {
-        setAuthUser(null);
-        setProfileSetupRequired(false);
-        setAuthIssue('Verify your email address before opening Ads+ Studio.');
-        setAuthLoading(false);
-        return;
-      }
-      setAuthLoading(true);
-      setAuthIssue('');
+    const loadSession = async () => {
       try {
-        const token = await user.getIdToken(true);
-        await getAdvertiserProfile(token);
+        const { data, error } = await authClient.getSession();
         if (!active) return;
-        setAuthUser(user);
-        setProfileSetupRequired(false);
-        try { localStorage.removeItem('adsplus.advertiser.pendingBusinessName'); } catch {}
-      } catch (error) {
-        if (!active) return;
-        setAuthUser(user);
-        if (error?.status === 404 && error.message === 'advertiser_profile_required') {
-          setProfileSetupRequired(true);
-          try {
-            setProfileName(localStorage.getItem('adsplus.advertiser.pendingBusinessName') || user.displayName || '');
-          } catch {
-            setProfileName(user.displayName || '');
-          }
-        } else {
-          setProfileSetupRequired(false);
-          setAuthIssue('Your sign-in is active, but the advertiser profile service could not be reached. Refresh and try again.');
-          console.error('Advertiser profile lookup failed:', error);
+        if (error) throw error;
+        const user = data?.user || null;
+        if (!user) {
+          setAuthUser(null); setProfileSetupRequired(false); setAuthIssue(''); setAuthLoading(false); return;
         }
-      } finally {
-        if (active) setAuthLoading(false);
-      }
-    }, (error) => {
-      console.error('Firebase advertiser auth state failed:', error);
-      if (active) {
+        setAuthLoading(true); setAuthIssue('');
+        try {
+          await getAdvertiserProfile();
+          if (!active) return;
+          setAuthUser(user); setProfileSetupRequired(false);
+          try { localStorage.removeItem('adsplus.advertiser.pendingBusinessName'); } catch {}
+        } catch (failure) {
+          if (!active) return;
+          setAuthUser(user);
+          if (failure?.status === 404 && failure.message === 'advertiser_profile_required') {
+            setProfileSetupRequired(true);
+            try { setProfileName(localStorage.getItem('adsplus.advertiser.pendingBusinessName') || user.name || ''); }
+            catch { setProfileName(user.name || ''); }
+          } else {
+            setProfileSetupRequired(false);
+            setAuthIssue('Your sign-in is active, but the advertiser profile service could not be reached. Refresh and try again.');
+            console.error('Advertiser profile lookup failed:', failure);
+          }
+        } finally { if (active) setAuthLoading(false); }
+      } catch (failure) {
+        if (!active) return;
+        console.error('Better Auth advertiser session failed:', failure);
         setAuthIssue('Could not check your sign-in session. Refresh the page and try again.');
         setAuthLoading(false);
       }
-    });
-    return () => { active = false; unsubscribe(); };
+    };
+    loadSession();
+    window.addEventListener('adsplus-auth-changed', loadSession);
+    return () => { active = false; window.removeEventListener('adsplus-auth-changed', loadSession); };
   }, []);
 
   const handleProfileSetup = async (event) => {
@@ -333,9 +319,8 @@ export default function App() {
     setProfileSaving(true);
     setAuthIssue('');
     try {
-      const token = await authUser.getIdToken(true);
-      await createAdvertiserProfile(token, { name, contact_email: authUser.email });
-      await getAdvertiserProfile(token);
+      await createAdvertiserProfile(null, { name, contact_email: authUser.email });
+      await getAdvertiserProfile();
       setProfileSetupRequired(false);
       try { localStorage.removeItem('adsplus.advertiser.pendingBusinessName'); } catch {}
       await loadConfig();
@@ -351,7 +336,8 @@ export default function App() {
 
   const handleSignOut = async () => {
     try {
-      await firebaseSignOut(auth);
+      await authClient.signOut();
+      setAuthUser(null);
       setPage('overview');
       setProfileSetupRequired(false);
       setAuthIssue('');
@@ -485,7 +471,7 @@ export default function App() {
   if (profileSetupRequired) return <main className="auth-scene"><section className="auth-slab auth-profile-setup">
     <div className="auth-slab-top"><div className="auth-wordmark"><span className="auth-pip"/> ADS+ STUDIO</div><button className="auth-setup-signout" onClick={handleSignOut}><LogOut size={14}/> Sign out</button></div>
     <div className="auth-heading"><span className="auth-eyebrow">ONE LAST STEP</span><h1>Create your workspace.</h1><p>Set the business name that will appear in your advertiser account.</p></div>
-    <form className="auth-form" onSubmit={handleProfileSetup}><div className="auth-field"><label htmlFor="profile-business-name">Business / workspace name</label><div className="auth-well"><Building2 size={16}/><input id="profile-business-name" value={profileName} onChange={event=>setProfileName(event.target.value)} placeholder="Your business name" minLength={2} maxLength={120} required/></div></div><div className="auth-field"><label>Email account</label><div className="auth-well"><Mail size={16}/><input value={authUser.email || ''} readOnly/></div></div>{authIssue&&<p className="auth-message is-error" role="alert">{authIssue}</p>}<button className="auth-submit" type="submit" disabled={profileSaving}>{profileSaving?'Creating workspace…':<>Create workspace <ArrowRight size={16}/></>}</button></form><div className="auth-footnote"><ShieldCheck size={13}/><span>Your Firebase account is verified. Workspace ownership is attached to this account.</span></div>
+    <form className="auth-form" onSubmit={handleProfileSetup}><div className="auth-field"><label htmlFor="profile-business-name">Business / workspace name</label><div className="auth-well"><Building2 size={16}/><input id="profile-business-name" value={profileName} onChange={event=>setProfileName(event.target.value)} placeholder="Your business name" minLength={2} maxLength={120} required/></div></div><div className="auth-field"><label>Email account</label><div className="auth-well"><Mail size={16}/><input value={authUser.email || ''} readOnly/></div></div>{authIssue&&<p className="auth-message is-error" role="alert">{authIssue}</p>}<button className="auth-submit" type="submit" disabled={profileSaving}>{profileSaving?'Creating workspace…':<>Create workspace <ArrowRight size={16}/></>}</button></form><div className="auth-footnote"><ShieldCheck size={13}/><span>Your Ads+ account is verified. Workspace ownership is attached to this account.</span></div>
   </section></main>;
   return <div className="studio-shell">
     <aside className={'sidebar '+(menuOpen?'open':'')}>

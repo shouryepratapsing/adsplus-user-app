@@ -4,13 +4,13 @@ async function request(path, options = {}) {
   if (!API_BASE) throw new Error('Advertiser API is not configured for this preview workspace.');
   const headers = { Accept: 'application/json', ...(options.headers || {}) };
   if (options.body) headers['Content-Type'] = 'application/json';
-  if (options.accessToken) headers.Authorization = 'Bearer ' + options.accessToken;
+  
 
   const response = await fetch(API_BASE + path, {
     ...options,
     headers,
     body: options.body ? JSON.stringify(options.body) : undefined,
-    credentials: 'omit',
+    credentials: 'include',
     cache: 'no-store'
   });
   const payload = response.status === 204 ? null : await response.json().catch(() => null);

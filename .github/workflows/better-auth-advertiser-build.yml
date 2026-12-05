@@ -1,0 +1,39 @@
+name: Better Auth advertiser studio build
+on:
+  push:
+    branches:
+      - feature/better-auth-advertiser-20261205
+    paths:
+      - 'advertiser/**'
+  pull_request:
+    branches: [feature/advertiser-studio-20261203]
+    paths:
+      - 'advertiser/**'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Refresh advertiser lockfile
+        run: npm install --package-lock-only --prefix advertiser --ignore-scripts
+      - name: Commit refreshed lockfile
+        if: github.event_name == 'push'
+        run: |
+          if ! git diff --quiet -- advertiser/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add advertiser/package-lock.json
+            git commit -m "chore: refresh advertiser Better Auth lockfile"
+            git push
+          fi
+      - name: Install locked advertiser dependencies
+        run: npm ci --prefix advertiser
+      - name: Build advertiser studio
+        run: npm run --prefix advertiser build

@@ -7,7 +7,7 @@ import {
   MoreHorizontal, Pause, Play, Plus, Search, Settings2, ShieldCheck,
   Smartphone, Sparkles, Wallet, X, Zap, ChartNoAxesCombined, Megaphone,
   MousePointerClick, TrendingUp, Users, Building2, Link2, CircleDollarSign,
-  ReceiptText, Send, Languages, Target, PanelLeftClose, Moon, RefreshCw, UserRound, Mail, LockKeyhole, SlidersHorizontal
+  ReceiptText, Send, Languages, Target, PanelLeftClose, Moon, RefreshCw, UserRound, Mail, LockKeyhole, SlidersHorizontal, EyeOff
 } from 'lucide-react';
 import { getAdvertiserPublicConfig, submitAdvertiserFeedback } from './api.js';
 import DevOnly from './components/DevOnly.jsx';
@@ -90,15 +90,21 @@ function PerformanceChart() {
 function Overview({ config, apiState, go }) {
   const placements = config?.placements || {};
   const placementRows = ['ChatGPT','Claude','Gemini'];
+  const [balanceVisible,setBalanceVisible] = useState(true);
   return <div className="page-stack">
     <div className="welcome-row"><div><div className="eyebrow">ADVERTISER WORKSPACE</div><h1>Welcome to Ads+ Studio <span>✦</span></h1><p>Create, manage and track your ads in one place.</p></div><Button icon={Plus} onClick={() => go('create')}>Create campaign</Button></div>
     <DevOnly><div className="demo-notice"><span className="notice-icon"><ShieldCheck size={16}/></span><div><strong>{apiState === 'connected' ? 'Connected to Ads+ API' : 'API connection unavailable'}</strong><p>{apiState === 'connected' ? 'Platform settings below are fetched from the staging API. Account data appears after advertiser sign-in is added.' : 'Could not load live platform configuration. Check the API service and try refreshing.'}</p></div><span className="notice-tag">{apiState === 'connected' ? 'LIVE CONFIG' : 'OFFLINE'}</span></div></DevOnly>
-    <div className="stats-grid">
-      <StatCard label="Campaigns" value="0" icon={Megaphone}/>
-      <StatCard label="Verified impressions" value="0" icon={Eye}/>
-      <StatCard label="Total spend" value="₹0" icon={Wallet}/>
-      <StatCard label="Wallet balance" value="₹0" icon={CreditCard}/>
-    </div>
+    <section className="advertiser-balance-card">
+      <div className="advertiser-balance-top"><span><Wallet size={17}/> AVAILABLE BALANCE</span><button type="button" onClick={()=>setBalanceVisible(v=>!v)} aria-label={balanceVisible?'Hide wallet balance':'Show wallet balance'} title={balanceVisible?'Hide balance':'Show balance'}>{balanceVisible?<Eye size={19}/>:<EyeOff size={19}/>}</button></div>
+      <strong>{balanceVisible?'₹0.00':'••••••'}</strong>
+      <p>Available wallet balance</p>
+      <div className="advertiser-balance-bottom">
+        <div><span>Total campaigns</span><strong>0</strong></div>
+        <div><span>Verified impressions</span><strong>0</strong></div>
+        <div><span>Total spend</span><strong>₹0.00</strong></div>
+        <button type="button" onClick={()=>go('wallet')}>Billing & wallet <ArrowUpRight size={15}/></button>
+      </div>
+    </section>
     <PerformanceChart/>
     <div className="content-grid">
       <DevOnly><section className="panel performance-panel"><div className="panel-heading"><div><h2>Network availability</h2><p>Placement flags returned by the API</p></div></div>

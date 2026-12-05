@@ -9,7 +9,8 @@ function messageFor(error) {
   if (code === 'EMAIL_NOT_VERIFIED' || code === 403) return 'Verify your email address before signing in. Check your inbox for the verification link.';
   if (code === 'TOO_MANY_REQUESTS' || code === 429) return 'Too many attempts. Try again later.';
   if (code === 'PASSWORD_COMPROMISED') return 'Choose a password that has not appeared in known data breaches.';
-  return error?.message || 'Sign-in could not be completed. Please try again.';
+  // Never surface raw provider errors: they can disclose account state or internal details.
+  return 'Sign-in could not be completed. Check your details and try again.';
 }
 
 export default function AuthPage() {

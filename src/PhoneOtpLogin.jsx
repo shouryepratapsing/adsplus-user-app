@@ -55,7 +55,7 @@ export default function PhoneOtpLogin({ onAuthenticated, loading }) {
   const validPhone = /^\+[1-9]\d{7,14}$/.test(cleanPhone);
   const send = () => {
     setError(''); setStatus('');
-    if (!validPhone) { setError('Enter a valid international phone number, including country code.'); return; }
+    if (!validPhone) { setError('Enter a valid 10-digit Indian mobile number with +91.'); return; }
     if (typeof window.sendOtp !== 'function') { setError('OTP service is still loading.'); return; }
     setBusy(true);
     window.sendOtp(cleanPhone.slice(1), data => {

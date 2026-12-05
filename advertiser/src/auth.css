@@ -85,3 +85,8 @@
 .profile-hero-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
 .profile-signout{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border:1px solid var(--border);border-radius:10px;color:var(--brown);background:var(--surface);font-size:10px;font-weight:800}
 @media(max-width:640px){.profile-hero-actions{align-items:flex-end;flex-direction:column;gap:6px}.profile-signout{min-height:31px;font-size:9px}}
+
+
+/* Brand-provider mark and copyright footer */
+.auth-google-mark{display:block;width:20px;height:20px;flex:0 0 20px;border-radius:0;background:transparent;box-shadow:none}
+.auth-footnote.auth-copyright{justify-content:center;align-items:center;text-align:center;color:#938a7e;letter-spacing:.01em}

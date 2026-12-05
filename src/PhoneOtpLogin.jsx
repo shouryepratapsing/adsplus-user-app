@@ -50,8 +50,8 @@ export default function PhoneOtpLogin({ onAuthenticated, loading }) {
     return () => { active = false; if (script?.parentNode) script.parentNode.removeChild(script); };
   }, []);
 
-  const cleanPhone = phone.trim().replace(/[\\s().-]/g, '');
-  const validPhone = /^\\+[1-9]\\d{7,14}$/.test(cleanPhone);
+  const cleanPhone = phone.trim().replace(/[\s().-]/g, '');
+  const validPhone = /^\+[1-9]\d{7,14}$/.test(cleanPhone);
   const send = () => {
     setError(''); setStatus('');
     if (!validPhone) { setError('Enter a valid international phone number, including country code.'); return; }
@@ -67,7 +67,7 @@ export default function PhoneOtpLogin({ onAuthenticated, loading }) {
 
   const verify = () => {
     setError(''); setStatus('');
-    if (!requestId || !/^\\d{6}$/.test(otp)) { setError('Enter the 6-digit OTP.'); return; }
+    if (!requestId || !/^\d{6}$/.test(otp)) { setError('Enter the 6-digit OTP.'); return; }
     if (typeof window.verifyOtp !== 'function') { setError('OTP service is not ready.'); return; }
     setBusy(true);
     window.verifyOtp(otp, async data => {
@@ -101,7 +101,7 @@ export default function PhoneOtpLogin({ onAuthenticated, loading }) {
 
   return <section className="auth-email-form phone-otp-form">
     <label>Mobile number<input type="tel" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" placeholder="+919876543210" disabled={busy || loading} /></label>
-    {requestId && <label>6-digit OTP<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))} disabled={busy || loading} /></label>}
+    {requestId && <label>6-digit OTP<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} disabled={busy || loading} /></label>}
     {error && <p className="auth-error" role="alert">{error}</p>}
     {status && <p className="auth-status" role="status">{status}</p>}
     {!requestId

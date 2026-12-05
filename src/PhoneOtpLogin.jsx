@@ -26,7 +26,8 @@ export default function PhoneOtpLogin({ onAuthenticated, loading }) {
             widgetId: config.widgetId,
             tokenAuth: config.tokenAuth,
             identifier: '',
-            exposeMethods: true
+            exposeMethods: true,
+            captchaRenderId: 'adsplus-msg91-captcha'
           });
           if (active) setReady(true);
         };
@@ -99,7 +100,7 @@ export default function PhoneOtpLogin({ onAuthenticated, loading }) {
     }, () => { setBusy(false); setError('Could not resend OTP yet.'); }, requestId);
   };
 
-  return <section className="auth-email-form phone-otp-form">
+  return <section className="auth-email-form phone-otp-form">\n    <div id="adsplus-msg91-captcha" aria-label="Security verification" />
     <label>Mobile number<input type="tel" value={phone} onChange={e => setPhone(e.target.value)} autoComplete="tel" placeholder="+919876543210" disabled={busy || loading} /></label>
     {requestId && <label>6-digit OTP<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} disabled={busy || loading} /></label>}
     {error && <p className="auth-error" role="alert">{error}</p>}

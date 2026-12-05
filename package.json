@@ -21,7 +21,8 @@
     "vite": "latest",
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
-    "@capacitor-firebase/authentication": "7.5.0"
+    "@capacitor-firebase/authentication": "7.5.0",
+    "better-auth": "^1.6.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3"

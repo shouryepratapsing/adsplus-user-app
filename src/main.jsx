@@ -335,7 +335,7 @@ function App() {
         }));
         const payoutItems = entries.filter(item => item.type === 'payout');
         setDashboard({
-          user: { id: authUser?.id || '', email: authUser?.email || '', display_name: authUser?.name || '' },
+          user: { id: authUser?.id || '', email: authUser?.phoneNumberVerified ? authUser.phoneNumber : authUser?.email || '', display_name: authUser?.name || '' },
           wallet: {
             available_paise: earnings.wallet_balance_paise ?? toPaise(earnings.wallet_balance_milli_paise),
             pending_paise: toPaise(earnings.pending_rewards_milli_paise),

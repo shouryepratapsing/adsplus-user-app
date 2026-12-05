@@ -11,8 +11,7 @@ import {
 } from 'lucide-react';
 import { createAdvertiserProfile, getAdvertiserProfile, getAdvertiserPublicConfig, submitAdvertiserFeedback } from './api.js';
 import AuthPage from './AuthPage.jsx';
-import { auth } from './firebase.js';
-import { onAuthStateChanged, signOut as firebaseSignOut } from 'firebase/auth';
+import { authClient } from './auth-client.js';
 import DevOnly from './components/DevOnly.jsx';
 import EmptyState from './components/EmptyState.jsx';
 
@@ -269,57 +268,39 @@ export default function App() {
   useEffect(() => { loadConfig(); }, []);
   useEffect(() => {
     let active = true;
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    authClient.getSession().then(async ({ data, error }) => {
       if (!active) return;
+      if (error) throw error;
+      const user = data?.user || null;
       if (!user) {
-        setAuthUser(null);
-        setProfileSetupRequired(false);
-        setAuthIssue('');
-        setAuthLoading(false);
-        return;
+        setAuthUser(null); setProfileSetupRequired(false); setAuthIssue(''); setAuthLoading(false); return;
       }
-      if (!user.emailVerified) {
-        setAuthUser(null);
-        setProfileSetupRequired(false);
-        setAuthIssue('Verify your email address before opening Ads+ Studio.');
-        setAuthLoading(false);
-        return;
-      }
-      setAuthLoading(true);
-      setAuthIssue('');
+      setAuthLoading(true); setAuthIssue('');
       try {
-        const token = await user.getIdToken(true);
-        await getAdvertiserProfile(token);
+        await getAdvertiserProfile();
         if (!active) return;
-        setAuthUser(user);
-        setProfileSetupRequired(false);
+        setAuthUser(user); setProfileSetupRequired(false);
         try { localStorage.removeItem('adsplus.advertiser.pendingBusinessName'); } catch {}
-      } catch (error) {
+      } catch (failure) {
         if (!active) return;
         setAuthUser(user);
-        if (error?.status === 404 && error.message === 'advertiser_profile_required') {
+        if (failure?.status === 404 && failure.message === 'advertiser_profile_required') {
           setProfileSetupRequired(true);
-          try {
-            setProfileName(localStorage.getItem('adsplus.advertiser.pendingBusinessName') || user.displayName || '');
-          } catch {
-            setProfileName(user.displayName || '');
-          }
+          try { setProfileName(localStorage.getItem('adsplus.advertiser.pendingBusinessName') || user.name || ''); }
+          catch { setProfileName(user.name || ''); }
         } else {
           setProfileSetupRequired(false);
           setAuthIssue('Your sign-in is active, but the advertiser profile service could not be reached. Refresh and try again.');
-          console.error('Advertiser profile lookup failed:', error);
+          console.error('Advertiser profile lookup failed:', failure);
         }
-      } finally {
-        if (active) setAuthLoading(false);
-      }
-    }, (error) => {
-      console.error('Firebase advertiser auth state failed:', error);
-      if (active) {
-        setAuthIssue('Could not check your sign-in session. Refresh the page and try again.');
-        setAuthLoading(false);
-      }
+      } finally { if (active) setAuthLoading(false); }
+    }).catch(failure => {
+      if (!active) return;
+      console.error('Better Auth advertiser session failed:', failure);
+      setAuthIssue('Could not check your sign-in session. Refresh the page and try again.');
+      setAuthLoading(false);
     });
-    return () => { active = false; unsubscribe(); };
+    return () => { active = false; };
   }, []);
 
   const handleProfileSetup = async (event) => {
@@ -333,9 +314,8 @@ export default function App() {
     setProfileSaving(true);
     setAuthIssue('');
     try {
-      const token = await authUser.getIdToken(true);
-      await createAdvertiserProfile(token, { name, contact_email: authUser.email });
-      await getAdvertiserProfile(token);
+      await createAdvertiserProfile(null, { name, contact_email: authUser.email });
+      await getAdvertiserProfile();
       setProfileSetupRequired(false);
       try { localStorage.removeItem('adsplus.advertiser.pendingBusinessName'); } catch {}
       await loadConfig();
@@ -351,7 +331,7 @@ export default function App() {
 
   const handleSignOut = async () => {
     try {
-      await firebaseSignOut(auth);
+      await authClient.signOut();
       setPage('overview');
       setProfileSetupRequired(false);
       setAuthIssue('');

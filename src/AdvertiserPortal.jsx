@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import { authClient } from './auth-client.js';
+import { readApiConfig } from './adsplus-api.js';
 import { ArrowLeft, ArrowUpRight, BadgeCheck, Building2, CalendarDays, CircleAlert, ExternalLink, LogOut, Plus, RefreshCw, ShieldCheck, Wallet } from 'lucide-react';
-import { auth, googleProvider } from './firebase.js';
 import './advertiser.css';
 
-const API_BASE = 'https://adsplus-api-staging.onrender.com';
 
 function money(paise) {
   try {
@@ -51,16 +50,20 @@ export default function AdvertiserPortal() {
   const [error, setError] = useState('');
   const [campaignOpen, setCampaignOpen] = useState(false);
   const [adCampaignId, setAdCampaignId] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [authMode, setAuthMode] = useState('signin');
 
   const request = useCallback(async (activeUser, path, options = {}) => {
-    const token = await activeUser.getIdToken();
-    const response = await fetch(API_BASE + path, {
+    const { apiBaseUrl } = await readApiConfig();
+    if (!apiBaseUrl) throw new Error('Ads+ API is not configured for this deployment.');
+    const response = await fetch(apiBaseUrl + path, {
       method: options.method || 'GET',
       headers: {
-        Authorization: 'Bearer ' + token,
         Accept: 'application/json',
         ...(options.body ? { 'Content-Type': 'application/json' } : {})
       },
+      credentials: 'include',
       body: options.body ? JSON.stringify(options.body) : undefined,
       cache: 'no-store'
     });
@@ -96,12 +99,23 @@ export default function AdvertiserPortal() {
     }
   }, [request]);
 
-  useEffect(() => onAuthStateChanged(auth, activeUser => {
-    setUser(activeUser);
-    setNotice('');
-    if (activeUser) loadWorkspace(activeUser);
-    else { setStatus('signed_out'); setAdvertiser(null); }
-  }), [loadWorkspace]);
+  useEffect(() => {
+    let active = true;
+    authClient.getSession().then(({ data, error: sessionError }) => {
+      if (!active) return;
+      if (sessionError) throw sessionError;
+      const activeUser = data?.user || null;
+      setUser(activeUser);
+      setNotice('');
+      if (activeUser) loadWorkspace(activeUser);
+      else { setStatus('signed_out'); setAdvertiser(null); }
+    }).catch(failure => {
+      if (!active) return;
+      setError(failure?.message || 'Could not restore your Ads+ session.');
+      setStatus('error');
+    });
+    return () => { active = false; };
+  }, [loadWorkspace]);
 
   const submitCampaign = async event => {
     event.preventDefault();
@@ -159,18 +173,47 @@ export default function AdvertiserPortal() {
   };
 
   const signIn = async () => {
-    try { await signInWithPopup(auth, googleProvider); }
-    catch (failure) { setError(failure.code === 'auth/unauthorized-domain' ? 'This website domain is not authorized in Firebase Authentication.' : failure.message || 'Google sign-in failed.'); }
+    setError('');
+    try {
+      const result = await authClient.signIn.social({ provider: 'google', callbackURL: window.location.href });
+      if (result?.error) throw new Error(result.error.message || 'Google sign-in failed.');
+    } catch (failure) { setError(failure.message || 'Google sign-in is not configured yet.'); }
+  };
+
+  const signInWithEmail = async event => {
+    event.preventDefault();
+    setBusy(true); setError('');
+    try {
+      if (authMode === 'signup') {
+        const result = await authClient.signUp.email({ email: email.trim(), password, name: email.split('@')[0] });
+        if (result?.error) throw new Error(result.error.message || 'Could not create your account.');
+        setNotice('Account created. Verify your email, then sign in.');
+      } else {
+        const result = await authClient.signIn.email({ email: email.trim(), password });
+        if (result?.error) throw new Error(result.error.message || 'Email or password is incorrect.');
+        const session = await authClient.getSession();
+        const activeUser = session?.data?.user || null;
+        if (!activeUser) throw new Error('Could not restore your Ads+ session.');
+        setUser(activeUser);
+        await loadWorkspace(activeUser);
+      }
+    } catch (failure) { setError(failure.message || 'Could not sign in.'); }
+    finally { setBusy(false); }
+  };
+
+  const doSignOut = async () => {
+    try { await authClient.signOut(); setUser(null); setStatus('signed_out'); setAdvertiser(null); }
+    catch (failure) { setError(failure.message || 'Could not sign out.'); }
   };
 
   if (status === 'checking' || status === 'loading') {
     return <div className="adv-gate"><div className="adv-gate-card"><span className="adv-brand-mark">A<span>+</span></span><h1>Advertiser Studio</h1><p>Loading your secure workspace…</p><span className="adv-spinner" /></div></div>;
   }
   if (!user) {
-    return <div className="adv-gate"><div className="adv-gate-card"><a className="adv-brand" href="/"><span className="adv-brand-mark">A<span>+</span></span><strong>Ads<span>+</span></strong></a><span className="adv-eyebrow">ADVERTISER STUDIO</span><h1>Put your brand in the conversation.</h1><p>Sign in with the verified Google email registered to your Ads+ advertiser profile.</p><button className="adv-primary adv-wide" onClick={signIn}>Continue with Google</button>{error && <p className="adv-error">{error}</p>}<a className="adv-back" href="/">← Back to your Ads+ account</a></div></div>;
+    return <div className="adv-gate"><div className="adv-gate-card"><a className="adv-brand" href="/"><span className="adv-brand-mark">A<span>+</span></span><strong>Ads<span>+</span></strong></a><span className="adv-eyebrow">ADVERTISER STUDIO</span><h1>Put your brand in the conversation.</h1><p>Sign in with the verified Google email registered to your Ads+ advertiser profile.</p><button className="adv-primary adv-wide" onClick={signIn} disabled={busy}>Continue with Google</button><div className="adv-auth-divider">OR CONTINUE WITH EMAIL</div><form className="adv-auth-form" onSubmit={signInWithEmail}><label>Email<input type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required/></label><label>Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={10} required/></label><button className="adv-primary adv-wide" disabled={busy}>{busy ? 'Please wait…' : authMode === 'signup' ? 'Create account' : 'Sign in'}</button></form><button className="adv-back adv-auth-toggle" onClick={() => setAuthMode(authMode === 'signup' ? 'signin' : 'signup')}>{authMode === 'signup' ? 'Already have an account? Sign in' : 'New to Ads+? Create an account'}</button>{notice && <p className="adv-success">{notice}</p>}{error && <p className="adv-error">{error}</p>}<a className="adv-back" href="/">← Back to your Ads+ account</a></div></div>;
   }
   if (status === 'no_access') {
-    return <div className="adv-gate"><div className="adv-gate-card"><span className="adv-brand-mark">A<span>+</span></span><span className="adv-eyebrow">ACCOUNT SETUP REQUIRED</span><h1>One more step.</h1><p>You are signed in as <strong>{user.email}</strong>, but this email is not provisioned as an advertiser.</p><div className="adv-notice">Ask an Ads+ administrator to add this verified email under Admin → Advertisers. Then return here and sign in again.</div><button className="adv-secondary adv-wide" onClick={() => signOut(auth)}>Sign out</button><a className="adv-back" href="/">← Back to Ads+</a></div></div>;
+    return <div className="adv-gate"><div className="adv-gate-card"><span className="adv-brand-mark">A<span>+</span></span><span className="adv-eyebrow">ACCOUNT SETUP REQUIRED</span><h1>One more step.</h1><p>You are signed in as <strong>{user.email}</strong>, but this email is not provisioned as an advertiser.</p><div className="adv-notice">Ask an Ads+ administrator to add this verified email under Admin → Advertisers. Then return here and sign in again.</div><button className="adv-secondary adv-wide" onClick={doSignOut}>Sign out</button><a className="adv-back" href="/">← Back to Ads+</a></div></div>;
   }
   if (status === 'error') {
     return <div className="adv-gate"><div className="adv-gate-card"><span className="adv-brand-mark">A<span>+</span></span><h1>Workspace unavailable</h1><p>{error}</p><button className="adv-primary adv-wide" onClick={() => loadWorkspace(user)}>Try again</button><a className="adv-back" href="/">← Back to Ads+</a></div></div>;
@@ -183,7 +226,7 @@ export default function AdvertiserPortal() {
       <div className="adv-company"><span>{(advertiser?.name || 'A').slice(0,1).toUpperCase()}</span><div><strong>{advertiser?.name}</strong><small>{advertiser?.contact_email}</small></div></div>
       <div className="adv-review-note"><ShieldCheck size={17}/><strong>Review-first delivery</strong><p>Campaigns and ads remain inactive until Ads+ approval and budget confirmation.</p></div>
       <a href="/" className="adv-back">← Back to Ads+ account</a>
-      <button className="adv-signout" onClick={() => signOut(auth)}><LogOut size={15}/> Sign out</button>
+      <button className="adv-signout" onClick={doSignOut}><LogOut size={15}/> Sign out</button>
     </aside>
     <main className="adv-main">
       <header className="adv-topbar"><div><span className="adv-eyebrow">OVERVIEW</span><h1>Advertiser Studio</h1><p>Create and track sponsored-link campaign requests.</p></div><div className="adv-top-actions"><span>{user.email}</span><button className="adv-icon-button" title="Refresh" onClick={() => loadWorkspace(user)}><RefreshCw size={17}/></button><button className="adv-secondary adv-small" onClick={() => signOut(auth)}>Sign out</button></div></header>

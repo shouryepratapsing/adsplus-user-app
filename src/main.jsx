@@ -13,8 +13,8 @@ import './dark-mode.css';
 import './mobile-polish.css';
 import AdvertiserPortal from './AdvertiserPortal.jsx';
 import { apiRequest, clearAccessToken, formatDateTime, formatINRFromPaise, getAccessToken, setAccessToken, readApiConfig } from './adsplus-api.js';
-import { getAdditionalUserInfo, onAuthStateChanged, signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
-import { auth, googleProvider } from './firebase.js';
+import { authClient } from './auth-client.js';
+import PhoneOtpLogin from './PhoneOtpLogin.jsx';
 
 // Public user app: any Google account may sign in. Admin API routes retain server-side UID authorization.
 const CANONICAL_HOST = 'app.adsplusprof.me';
@@ -68,6 +68,38 @@ function readExtensionConnectRequest() {
   return { mode: true, status: 'pending', device_id: deviceId, install_secret: installSecret };
 }
 
+function LoginGate({ onGoogleSignIn, onEmailSubmit, onPhoneSignIn, loading, error }) {
+  const [mode, setMode] = useState('signin');
+  const [method, setMethod] = useState('email');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const submit = (event) => {
+    event.preventDefault();
+    onEmailSubmit({ email: email.trim(), password, displayName: displayName.trim(), mode });
+  };
+  return <div className="owner-lock-screen"><section className="owner-lock-card">
+    <img src="/logo-black.png" alt="Ads+" />
+    <h1>{mode === 'signup' ? 'Create your Ads+ account' : 'Welcome to Ads+'}</h1>
+    <p>Sign in to view your verified earnings, wallet and reward history.</p>
+    <button className="google-signin-button" onClick={onGoogleSignIn} disabled={loading}>{loading ? 'Please wait…' : 'Continue with Google'}</button>
+    <div className="auth-divider">OR CONTINUE WITH</div>
+    <div className="auth-method-toggle">
+      <button type="button" aria-pressed={method==='email'} onClick={()=>setMethod('email')}>Email</button>
+      <button type="button" aria-pressed={method==='phone'} onClick={()=>setMethod('phone')}>Mobile OTP</button>
+    </div>
+    {method==='email' ? <form className="auth-email-form" onSubmit={submit}>
+      {mode === 'signup' && <label>Full name<input value={displayName} onChange={event => setDisplayName(event.target.value)} autoComplete="name" required minLength={2} /></label>}
+      <label>Email address<input type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required /></label>
+      <label>Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={10} /></label>
+      <button className="google-signin-button auth-submit" type="submit" disabled={loading}>{loading ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'}</button>
+      <button className="auth-mode-toggle" type="button" onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')}>{mode === 'signup' ? 'Already have an account? Sign in' : 'New to Ads+? Create an account'}</button>
+    </form> : <PhoneOtpLogin onAuthenticated={onPhoneSignIn} loading={loading} />}
+    {error && <p className="auth-error" role="alert">{error}</p>}
+    <small>Secure, verified Ads+ account access. Your AI prompts and responses remain private.</small>
+  </section></div>;
+}
+
 function App() {
   const [page, setPage] = useState('home');
   const [darkMode, setDarkMode] = useState(() => { try { return window.localStorage.getItem('adsplus.theme') === 'dark'; } catch { return false; } });
@@ -80,6 +112,8 @@ function App() {
   const [backendState, setBackendState] = useState({ status: 'checking', message: 'Checking your Ads+ account…' });
   const [authUser, setAuthUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [loginError, setLoginError] = useState('');
   const [extensionConnect, setExtensionConnect] = useState(() => readExtensionConnectRequest() || { mode: false, status: 'idle' });
   const [extensionConnectRetry, setExtensionConnectRetry] = useState(0);
   const mobileTabbarRef = useRef(null);
@@ -205,16 +239,20 @@ function App() {
   }, [page]);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    let active = true;
+    authClient.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) throw error;
+      const user = data?.user || null;
       setAuthUser(user);
-      if (user) user.getIdToken(true).then((token) => { setAccessToken(token); refreshData(); }).catch((error) => console.error('Firebase token refresh failed:', error));
-      else clearAccessToken();
       setAuthLoading(false);
-    }, (error) => {
-      console.error('Firebase auth state error:', error);
+      if (user) { clearAccessToken(); setLoginError(''); refreshData(); }
+    }).catch((error) => {
+      if (!active) return;
+      setLoginError(error?.message || 'Could not restore your Ads+ session.');
       setAuthLoading(false);
     });
-    return unsubscribe;
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -228,14 +266,12 @@ function App() {
 
     (async () => {
       try {
-        const token = await authUser.getIdToken(true);
         const result = await apiRequest('/v1/devices/link', {
           method: 'POST',
           body: {
             device_id: extensionConnect.device_id,
             install_secret: extensionConnect.install_secret
           },
-          accessToken: token
         });
         if (!result?.linked) throw new Error('The extension could not be linked. Please try again.');
         if (active) setExtensionConnect({ mode: true, status: 'connected' });
@@ -277,8 +313,8 @@ function App() {
         setBackendState({ status: 'not_configured', message: 'Ads+ account services are temporarily unavailable. Please try again shortly.' });
         return;
       }
-      const token = authUser ? await authUser.getIdToken() : getAccessToken();
-      if (!token) {
+      const token = '';
+      if (!authUser && !getAccessToken()) {
         setDashboard(null);
         setBackendState({ status: 'signed_out', message: 'Sign in with Google to view your earnings.' });
         return;
@@ -299,7 +335,7 @@ function App() {
         }));
         const payoutItems = entries.filter(item => item.type === 'payout');
         setDashboard({
-          user: { id: authUser?.uid || '', email: authUser?.email || '', display_name: authUser?.displayName || '' },
+          user: { id: authUser?.id || '', email: authUser?.phoneNumberVerified ? authUser.phoneNumber : authUser?.email || '', display_name: authUser?.name || '' },
           wallet: {
             available_paise: earnings.wallet_balance_paise ?? toPaise(earnings.wallet_balance_milli_paise),
             pending_paise: toPaise(earnings.pending_rewards_milli_paise),
@@ -317,40 +353,71 @@ function App() {
       } catch (error) {
         if (!active) return;
         setDashboard(null);
-        setBackendState({ status: !getAccessToken() ? 'signed_out' : 'error', message: error?.message || 'Could not load your earnings. Please refresh and try again.' });
+        setBackendState({ status: authUser ? 'error' : 'signed_out', message: error?.message || 'Could not load your earnings. Please refresh and try again.' });
       }
     })();
     return () => { active = false; };
   }, [refreshKey, authUser]);
 
   const connectAccount = async () => {
+    setAuthBusy(true);
+    setLoginError('');
     try {
-      const credential = await signInWithPopup(auth, googleProvider);
-      const additionalInfo = getAdditionalUserInfo(credential);
-      console.info('Ads+ Google sign-in completed.', {
-        isNewUser: additionalInfo?.isNewUser === true
+      const result = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: window.location.href
       });
-      const token = await credential.user.getIdToken(true);
-      setAccessToken(token);
-      refreshData();
-      notify('Google sign-in successful. Loading your verified earnings.');
+      if (result?.error) throw new Error(result.error.message || 'Google sign-in failed.');
     } catch (error) {
-      console.error('Google sign-in failed:', error);
-      notify(error?.code === 'auth/unauthorized-domain'
-        ? 'This website domain is not authorized in Firebase Authentication.'
-        : error?.code === 'auth/popup-blocked'
-          ? 'The sign-in popup was blocked. Allow popups and try again.'
-          : error?.message || 'Google sign-in failed. Please try again.');
+      setLoginError(error?.message || 'Google sign-in is not configured yet.');
+    } finally {
+      setAuthBusy(false);
     }
+  };
+
+  const submitEmailAuth = async ({ email, password, displayName, mode }) => {
+    setAuthBusy(true);
+    setLoginError('');
+    try {
+      if (mode === 'signup') {
+        const result = await authClient.signUp.email({ email, password, name: displayName });
+        if (result?.error) throw new Error(result.error.message || 'Could not create your account.');
+        setLoginError('Account created. Check your inbox and verify your email before signing in.');
+        return;
+      }
+      const result = await authClient.signIn.email({ email, password });
+      if (result?.error) throw new Error(result.error.message || 'Email or password is incorrect.');
+      const session = await authClient.getSession();
+      const user = session?.data?.user || null;
+      if (!user) throw new Error('Sign-in completed but the session could not be restored.');
+      clearAccessToken();
+      setAuthUser(user);
+      setLoginError('');
+      refreshData();
+      notify('Signed in to Ads+ successfully.');
+    } catch (error) {
+      setLoginError(error?.message || 'Could not sign in.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const submitPhoneAuth = async (user) => {
+    clearAccessToken();
+    setAuthUser(user);
+    setLoginError('');
+    refreshData();
+    notify('Signed in to Ads+ successfully.');
   };
 
   const signOut = async () => {
     try {
-      await firebaseSignOut(auth);
+      await authClient.signOut();
       clearAccessToken();
+      setAuthUser(null);
       setDashboard(null);
-      setBackendState({ status: 'signed_out', message: 'Google account signed out. Your Ads+ account is disconnected.' });
-      notify('Google account signed out.');
+      setBackendState({ status: 'signed_out', message: 'Your Ads+ account is signed out.' });
+      notify('Signed out of Ads+.');
     } catch (error) {
       notify(error?.message || 'Could not sign out.');
     }
@@ -417,7 +484,7 @@ function App() {
     </div></div>;
   }
 
-  if (!authUser) return <><div className="owner-lock-screen"><div className="owner-lock-card"><img src="/logo-black.png" alt="Ads+"/><h1>Welcome to Ads+</h1><p>Sign in with Google to access your Ads+ account.</p><button className="google-signin-button" onClick={connectAccount}>Continue with Google</button><small></small></div></div><FeedbackWidget /></>;
+  if (!authUser) return <><LoginGate onGoogleSignIn={connectAccount} onEmailSubmit={submitEmailAuth} onPhoneSignIn={submitPhoneAuth} loading={authBusy} error={loginError} /><FeedbackWidget /></>;
 
   const profile = dashboard?.user || dashboard?.profile || {};
   const navItems = NAV;
@@ -435,7 +502,7 @@ function App() {
       })}</nav>
       <div className="sidebar-spacer" />
       <button className="text-link sidebar-help-link" onClick={() => navigate('help')}><Headphones size={16} /> Help centre</button>
-      <div className="side-user"><div className="avatar">{String(authUser?.displayName || profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</div><div className="side-user-copy"><strong>{authUser?.displayName || profile.display_name || profile.name || 'Ads+ account'}</strong><small>{profile.email || (backendState.status === 'connected' ? 'Connected' : 'Not connected')}</small></div><button className="icon-quiet" onClick={() => navigate('profile')} aria-label="Open profile"><ChevronRight size={16} /></button></div>
+      <div className="side-user"><div className="avatar">{String(authUser?.name || profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</div><div className="side-user-copy"><strong>{authUser?.name || profile.display_name || profile.name || 'Ads+ account'}</strong><small>{profile.email || (backendState.status === 'connected' ? 'Connected' : 'Not connected')}</small></div><button className="icon-quiet" onClick={() => navigate('profile')} aria-label="Open profile"><ChevronRight size={16} /></button></div>
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <div className="main-column">
@@ -566,7 +633,7 @@ function ProfilePage({ navigate, notify, dashboard, backendState, authUser, auth
   const profile = dashboard?.user || dashboard?.profile || {};
   const services = dashboard?.services || {};
   const connectionStatus = connected ? 'Connected' : backendState.status === 'not_configured' ? 'Needs setup' : backendState.status === 'error' ? 'Connection error' : 'Not linked';
-  return <><PageHeading title="Profile & settings" subtitle="Manage your account, preferences and sign-in." /><section className="profile-hero"><div className="profile-avatar-large">{String(profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</div><div className="profile-main-copy"><h2>{profile.display_name || profile.name || 'Ads+ account'}</h2><p>{authUser?.email || profile.email || 'No Google account signed in'}</p><div className="profile-chips"><span><span className={`status-point ${connected ? 'status-point-on' : ''}`} /> {connectionStatus}</span><span><ShieldCheck size={13} /> Verified account</span></div></div>{authUser ? <button className="secondary-button" onClick={onSignOut}>Sign out <LogOut size={14} /></button> : <button className="google-signin-button" onClick={onConnect} disabled={authLoading}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9V33C9.3 39.7 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4 16.1 4 9.3 8.3 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/></svg>{authLoading ? 'Checking…' : 'Continue with Google'}</button>}</section><div className="profile-grid"><section className="section-card"><div className="section-header"><div><h2>Account connections</h2><p>Your current account and payout status.</p></div></div><ConnectionRow icon={Mail} title="Google account" detail={authUser?.email || 'Sign in with your Google account'} status={authUser ? 'Signed in' : authLoading ? 'Checking…' : 'Not signed in'} /><ConnectionRow icon={CreditCard} title="Payout service" detail="Real payouts require an approved provider" status={services.payout_enabled ? 'Enabled' : 'Not enabled'} /></section><section className="section-card"><div className="section-header"><div><h2>Account details</h2><p>Your account status.</p></div><Settings2 size={18} /></div><SweetEmptyBox title={connected ? 'Account connected' : 'Sign in to continue'} icon={LockKeyhole} />{!authUser && <button className="google-signin-button settings-action" onClick={onConnect} disabled={authLoading}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9V33C9.3 39.7 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4 16.1 4 9.3 8.3 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/></svg>{authLoading ? 'Checking…' : 'Continue with Google'}</button>}{connected && <button className="secondary-button settings-action" onClick={() => notify('Use the refresh button at the top to update your account information.')}>Refresh guidance</button>}</section></div><section className="section-card account-safety"><span className="safety-icon"><LockKeyhole size={20} /></span><div><h2>Data safety</h2><p>Ads+ verifies wallet balances, creator referrals and withdrawal requests to keep your account accurate and secure.</p></div><button className="text-link" onClick={() => navigate('help')}>Read help <ArrowRight size={14} /></button></section></>;
+  return <><PageHeading title="Profile & settings" subtitle="Manage your account, preferences and sign-in." /><section className="profile-hero"><div className="profile-avatar-large">{String(profile.display_name || profile.name || 'A').slice(0,1).toUpperCase()}</div><div className="profile-main-copy"><h2>{profile.display_name || profile.name || 'Ads+ account'}</h2><p>{authUser?.phoneNumberVerified ? authUser.phoneNumber : authUser?.email || profile.email || 'No account signed in'}</p><div className="profile-chips"><span><span className={`status-point ${connected ? 'status-point-on' : ''}`} /> {connectionStatus}</span><span><ShieldCheck size={13} /> Verified account</span></div></div>{authUser ? <button className="secondary-button" onClick={onSignOut}>Sign out <LogOut size={14} /></button> : <button className="google-signin-button" onClick={onConnect} disabled={authLoading}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9V33C9.3 39.7 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4 16.1 4 9.3 8.3 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/></svg>{authLoading ? 'Checking…' : 'Continue with Google'}</button>}</section><div className="profile-grid"><section className="section-card"><div className="section-header"><div><h2>Account connections</h2><p>Your current account and payout status.</p></div></div><ConnectionRow icon={Mail} title="Sign-in account" detail={authUser?.email || 'Sign in with your Google account'} status={authUser ? 'Signed in' : authLoading ? 'Checking…' : 'Not signed in'} /><ConnectionRow icon={CreditCard} title="Payout service" detail="Real payouts require an approved provider" status={services.payout_enabled ? 'Enabled' : 'Not enabled'} /></section><section className="section-card"><div className="section-header"><div><h2>Account details</h2><p>Your account status.</p></div><Settings2 size={18} /></div><SweetEmptyBox title={connected ? 'Account connected' : 'Sign in to continue'} icon={LockKeyhole} />{!authUser && <button className="google-signin-button settings-action" onClick={onConnect} disabled={authLoading}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.7c3.9-3.6 6-8.8 6-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.7-5.1c-1.8 1.2-4 1.9-6.8 1.9-5.2 0-9.6-3.5-11.2-8.2H5.9V33C9.3 39.7 16.1 44 24 44z"/><path fill="#FBBC05" d="M12.8 27.7a12 12 0 0 1 0-7.4V15H5.9a20 20 0 0 0 0 17.9z"/><path fill="#EA4335" d="M24 12.1c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4 16.1 4 9.3 8.3 5.9 15l6.9 5.3c1.6-4.7 6-8.2 11.2-8.2z"/></svg>{authLoading ? 'Checking…' : 'Continue with Google'}</button>}{connected && <button className="secondary-button settings-action" onClick={() => notify('Use the refresh button at the top to update your account information.')}>Refresh guidance</button>}</section></div><section className="section-card account-safety"><span className="safety-icon"><LockKeyhole size={20} /></span><div><h2>Data safety</h2><p>Ads+ verifies wallet balances, creator referrals and withdrawal requests to keep your account accurate and secure.</p></div><button className="text-link" onClick={() => navigate('help')}>Read help <ArrowRight size={14} /></button></section></>;
 }
 
 function ConnectionRow({ icon: Icon, title, detail, status }) { return <div className="connection-row"><span className="connection-icon"><Icon size={17} /></span><div className="connection-copy"><strong>{title}</strong><small>{detail}</small></div><span className="connection-status"><span />{status}</span></div>; }

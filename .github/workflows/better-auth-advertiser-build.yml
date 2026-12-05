@@ -5,6 +5,7 @@ on:
       - feature/better-auth-advertiser-20261205
     paths:
       - 'advertiser/**'
+      - '.github/workflows/better-auth-advertiser-build.yml'
   pull_request:
     branches: [feature/advertiser-studio-20261203]
     paths:

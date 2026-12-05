@@ -23,7 +23,8 @@ export default function PhoneOtpLogin({ disabled }) {
         if (!response.ok || !config?.widgetId || !config?.tokenAuth) throw new Error('Phone login is temporarily unavailable.');
         const init = () => {
           if (typeof window.initSendOTP !== 'function') throw new Error('OTP service could not be initialized.');
-          window.initSendOTP({ widgetId: config.widgetId, tokenAuth: config.tokenAuth, identifier: '', exposeMethods: true });
+          window.initSendOTP({ widgetId: config.widgetId, tokenAuth: config.tokenAuth, identifier: '', exposeMethods: true,
+            captchaRenderId: 'adsplus-msg91-captcha' });
           if (active) setReady(true);
         };
         if (typeof window.initSendOTP === 'function') init();
@@ -85,7 +86,7 @@ export default function PhoneOtpLogin({ disabled }) {
     }, () => { setBusy(false); setError('Could not resend OTP yet.'); }, requestId);
   };
 
-  return <div className="auth-form phone-otp-form">
+  return <div className="auth-form phone-otp-form">\n    <div id="adsplus-msg91-captcha" aria-label="Security verification" />
     <div className="auth-field"><label htmlFor="auth-phone-number">Mobile number</label><div className="auth-well"><input id="auth-phone-number" type="tel" value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel" placeholder="+919876543210" disabled={busy || disabled}/></div></div>
     {requestId && <div className="auth-field"><label htmlFor="auth-phone-otp">6-digit OTP</label><div className="auth-well"><input id="auth-phone-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} disabled={busy || disabled}/></div></div>}
     {error && <p className="auth-message is-error" role="alert">{error}</p>}

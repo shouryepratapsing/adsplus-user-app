@@ -268,39 +268,44 @@ export default function App() {
   useEffect(() => { loadConfig(); }, []);
   useEffect(() => {
     let active = true;
-    authClient.getSession().then(async ({ data, error }) => {
-      if (!active) return;
-      if (error) throw error;
-      const user = data?.user || null;
-      if (!user) {
-        setAuthUser(null); setProfileSetupRequired(false); setAuthIssue(''); setAuthLoading(false); return;
-      }
-      setAuthLoading(true); setAuthIssue('');
+    const loadSession = async () => {
       try {
-        await getAdvertiserProfile();
+        const { data, error } = await authClient.getSession();
         if (!active) return;
-        setAuthUser(user); setProfileSetupRequired(false);
-        try { localStorage.removeItem('adsplus.advertiser.pendingBusinessName'); } catch {}
+        if (error) throw error;
+        const user = data?.user || null;
+        if (!user) {
+          setAuthUser(null); setProfileSetupRequired(false); setAuthIssue(''); setAuthLoading(false); return;
+        }
+        setAuthLoading(true); setAuthIssue('');
+        try {
+          await getAdvertiserProfile();
+          if (!active) return;
+          setAuthUser(user); setProfileSetupRequired(false);
+          try { localStorage.removeItem('adsplus.advertiser.pendingBusinessName'); } catch {}
+        } catch (failure) {
+          if (!active) return;
+          setAuthUser(user);
+          if (failure?.status === 404 && failure.message === 'advertiser_profile_required') {
+            setProfileSetupRequired(true);
+            try { setProfileName(localStorage.getItem('adsplus.advertiser.pendingBusinessName') || user.name || ''); }
+            catch { setProfileName(user.name || ''); }
+          } else {
+            setProfileSetupRequired(false);
+            setAuthIssue('Your sign-in is active, but the advertiser profile service could not be reached. Refresh and try again.');
+            console.error('Advertiser profile lookup failed:', failure);
+          }
+        } finally { if (active) setAuthLoading(false); }
       } catch (failure) {
         if (!active) return;
-        setAuthUser(user);
-        if (failure?.status === 404 && failure.message === 'advertiser_profile_required') {
-          setProfileSetupRequired(true);
-          try { setProfileName(localStorage.getItem('adsplus.advertiser.pendingBusinessName') || user.name || ''); }
-          catch { setProfileName(user.name || ''); }
-        } else {
-          setProfileSetupRequired(false);
-          setAuthIssue('Your sign-in is active, but the advertiser profile service could not be reached. Refresh and try again.');
-          console.error('Advertiser profile lookup failed:', failure);
-        }
-      } finally { if (active) setAuthLoading(false); }
-    }).catch(failure => {
-      if (!active) return;
-      console.error('Better Auth advertiser session failed:', failure);
-      setAuthIssue('Could not check your sign-in session. Refresh the page and try again.');
-      setAuthLoading(false);
-    });
-    return () => { active = false; };
+        console.error('Better Auth advertiser session failed:', failure);
+        setAuthIssue('Could not check your sign-in session. Refresh the page and try again.');
+        setAuthLoading(false);
+      }
+    };
+    loadSession();
+    window.addEventListener('adsplus-auth-changed', loadSession);
+    return () => { active = false; window.removeEventListener('adsplus-auth-changed', loadSession); };
   }, []);
 
   const handleProfileSetup = async (event) => {
@@ -332,6 +337,7 @@ export default function App() {
   const handleSignOut = async () => {
     try {
       await authClient.signOut();
+      setAuthUser(null);
       setPage('overview');
       setProfileSetupRequired(false);
       setAuthIssue('');

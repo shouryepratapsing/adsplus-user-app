@@ -29,6 +29,7 @@ export default function AuthPage() {
 
   const checks=useMemo(()=>[
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()),
+    password.length>=6,
     password.length>=10,
     /[A-Z]/.test(password),
     /[0-9]/.test(password),
@@ -118,7 +119,7 @@ export default function AuthPage() {
     <section className="auth-slab" data-mode={mode}>
       <div className="auth-slab-top"><div className="auth-wordmark"><span className="auth-pip"/><span>ADS+ STUDIO</span></div><div className="auth-security-tag"><ShieldCheck size={12}/> SECURE ACCESS</div></div>
       {mode!=='reset'&&<div className="auth-groove-wrap"><div className="auth-groove" role="group" aria-label="Choose sign in or sign up"><span className="auth-groove-thumb" data-mode={mode}/><button type="button" data-mode="signin" aria-pressed={mode==='signin'} onClick={()=>{setMode('signin');setMethod('email');clearMessages();}}>Sign In</button><button type="button" data-mode="signup" aria-pressed={mode==='signup'} onClick={()=>{setMode('signup');setMethod('email');clearMessages();}}>Sign Up</button></div></div>}
-      <div className="auth-dial-wrap" aria-label={'Form checks: '+dialScore+' of 7'}><div className="auth-dial" style={{'--dial-angle':(-135+(dialScore/checks.length)*270)+'deg'}}><div className="auth-detents">{checks.map((ok,index)=><span key={index} className={'auth-detent '+(ok?'is-on':'')} style={{'--i':index}}/>)}</div><div className="auth-dial-cap"><LockKeyhole size={16}/></div></div><span className="auth-dial-caption">{dialScore}/7 CHECKS</span></div>
+      <div className="auth-dial-wrap" aria-label={'Form checks: '+dialScore+' of '+checks.length}><div className="auth-dial" style={{'--dial-angle':(-135+(dialScore/checks.length)*270)+'deg'}}><div className="auth-detents">{checks.map((ok,index)=><span key={index} className={'auth-detent '+(ok?'is-on':'')} style={{'--i':index}}/>)}</div><div className="auth-dial-cap"><LockKeyhole size={16}/></div></div><span className="auth-dial-caption">{dialScore}/{checks.length} CHECKS</span></div>
       <div className="auth-heading"><span className="auth-eyebrow">ADVERTISER WORKSPACE</span><h1>{mode==='reset'?'Set a new password.':mode==='signup'?'Create your workspace.':'Welcome back.'}</h1><p>{mode==='reset'?'Choose a new password for your Ads+ Studio account.':mode==='signup'?'Set up your advertiser account in a few steps.':'Sign in to manage your Ads+ campaigns.'}</p></div>
       {mode==='signin'&&<div className="auth-method-toggle"><button type="button" aria-pressed={method==='email'} onClick={()=>{setMethod('email');clearMessages();}}>Email</button><button type="button" aria-pressed={method==='phone'} onClick={()=>{setMethod('phone');clearMessages();}}>Mobile OTP</button></div>}
       {mode==='signin'&&method==='phone' ? <PhoneOtpLogin disabled={busy}/> : <form className="auth-form" onSubmit={handleSubmit} noValidate>
@@ -130,9 +131,8 @@ export default function AuthPage() {
         <button className="auth-submit" type="submit" disabled={busy}>{busy?<span className="auth-spinner"/>:<>{mode==='reset'?'Reset password':mode==='signup'?'Create account':'Sign In'} <ArrowRight size={16}/></>}</button>
       </form>}
       {mode==='signin'&&<button type="button" className="auth-email-link" onClick={forgotPassword} disabled={busy}>Forgot password?</button>}
-      {mode!=='reset'&&<div className="auth-alternatives"><div className="auth-divider"><span>OR CONTINUE WITH</span></div><button type="button" className="auth-google" onClick={googleSignIn} disabled={busy}><svg className="auth-google-mark" viewBox="0 0 48 48" role="img" aria-label="Google"><path fill="#4285F4" d="M43.611 20.083H42V20H24v8h11.303C33.6 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.7 1.1 7.8 3l5.7-5.7C34 6 29.3 4 24 4 12.95 4 4 12.95 4 24s8.95 20 20 20 20-8.95 20-20c0-1.3-.13-2.6-.39-3.92z"/></svg>Continue with Google</button></div>}
-      <div className="auth-footnote"><ShieldCheck size={14}/> Secure login with verified email and protected sessions. Ads+ never reads your AI prompts or responses.</div>
-      <div className="auth-brand-footer">© 2026 ADS+ STUDIO</div>
+      {mode!=='reset'&&<div className="auth-alternatives"><div className="auth-divider"><span>OR CONTINUE WITH</span></div><button type="button" className="auth-google" onClick={googleSignIn} disabled={busy}><svg className="auth-google-mark" viewBox="0 0 48 48" role="img" aria-label="Google"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11c-.5 2.5-2 4.6-4.2 6l6.4 5C41 35.7 43.6 30.6 43.6 24.5z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.4-5c-1.8 1.2-4.1 2-7.1 2-5.4 0-10-3.6-11.6-8.5l-6.6 5.1C9.2 39.4 16 44 24 44z"/><path fill="#FBBC05" d="M12.4 27.7a12 12 0 0 1 0-7.4l-6.6-5.1a20 20 0 0 0 0 17.6l6.6-5.1z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.9 29.5 4 24 4 16 4 9.2 8.6 5.8 15.2l6.6 5.1C14 15.6 18.6 12 24 12z"/></svg>Continue with Google</button></div>}
+      <div className="auth-footnote auth-copyright">© 2026 Ads+. All rights reserved.</div>
     </section>
   </main>;
 }

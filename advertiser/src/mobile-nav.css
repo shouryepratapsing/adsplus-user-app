@@ -1,0 +1,133 @@
+/* Floating mobile navigation — patterned after the Ads+ user app tab bar. */
+@media (max-width: 680px) {
+  .main-column {
+    padding-bottom: 88px;
+  }
+
+  .mobile-nav {
+    position: fixed;
+    z-index: 40;
+    isolation: isolate;
+    right: 9px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: 9px;
+    display: flex;
+    justify-content: space-around;
+    gap: 2px;
+    padding: 7px 5px;
+    border: 1px solid rgba(74, 58, 43, .12);
+    border-radius: 19px;
+    background: rgba(255, 254, 252, .94);
+    box-shadow: 0 8px 28px rgba(42, 31, 22, .13);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    animation: ads-bottom-enter .42s .08s cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .mobile-nav-indicator {
+    position: absolute;
+    z-index: 0;
+    top: 7px;
+    bottom: 7px;
+    left: 0;
+    width: 0;
+    border-radius: 12px;
+    background: #f1e8df;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 2px 7px rgba(74, 58, 43, .07);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, width;
+  }
+
+  .mobile-nav button {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 47px;
+    padding: 5px 1px;
+    border: 0;
+    border-radius: 12px;
+    outline: none;
+    color: #979087;
+    background: transparent;
+    font-size: 8px;
+    font-weight: 700;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+
+  .mobile-nav button.active {
+    color: var(--brown);
+    background: transparent !important;
+  }
+
+  /* The old centered Create-tab treatment must not style another tab. */
+  .mobile-nav button:nth-child(3) {
+    color: #979087 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .mobile-nav button:nth-child(3).active {
+    color: var(--brown) !important;
+    background: transparent !important;
+  }
+
+  .mobile-nav-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    transform-origin: center;
+    will-change: transform;
+  }
+
+  .mobile-nav-content > span {
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .mobile-nav button:active {
+    transform: none !important;
+    filter: none !important;
+  }
+
+  .mobile-nav button:focus-visible {
+    outline: 2px solid var(--brown);
+    outline-offset: 3px;
+  }
+
+  .toast {
+    bottom: 82px;
+  }
+}
+
+@media (max-width: 360px) {
+  .mobile-nav {
+    right: 6px;
+    left: 6px;
+  }
+
+  .mobile-nav button {
+    font-size: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-nav {
+    animation: none;
+  }
+
+  .mobile-nav-content {
+    transform: none !important;
+    transition: none !important;
+  }
+}
